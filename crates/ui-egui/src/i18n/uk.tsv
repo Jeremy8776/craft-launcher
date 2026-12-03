@@ -207,17 +207,6 @@ figcraft	Interface design and prototyping	Дизайн інтерфейсів т
 
 # Contextual: month abbreviations for date rendering
 month	Jan	січ.
-month	Feb	лют.
-month	Mar	бер.
-month	Apr	квіт.
-month	May	трав.
-month	Jun	черв.
-month	Jul	лип.
-month	Aug	серп.
-month	Sep	вер.
-month	Oct	жовт.
-month	Nov	лист.
-month	Dec	груд.
 	Not checked yet	Ще не перевірено
 	Next GitHub check at {time}	Наступна перевірка GitHub о {time}
 	Next check at {time}	Наступна перевірка о {time}
@@ -287,11 +276,6 @@ month	Dec	груд.
 
 # Contextual: table column headers
 column	App	Застосунок
-column	Installed	Встановлена
-column	Latest	Остання
-column	Released	Дата випуску
-column	Version	Версія
-column	Author	Автор
 
 # Contextual: the filter tab names a group (the status pill says "Installed")
 filter	Installed	Встановлені
@@ -299,67 +283,13 @@ filter	Installed	Встановлені
 
 # Plural forms for Ukrainian (one|few|many)
 @plural	{n} app|{n} apps	{n} застосунок|{n} застосунки|{n} застосунків
-@plural	{n} min ago|{n} min ago	{n} хвилину тому|{n} хвилини тому|{n} хвилин тому
-@plural	{n} h ago|{n} h ago	{n} годину тому|{n} години тому|{n} годин тому
-@plural	{n} day ago|{n} days ago	{n} день тому|{n} дні тому|{n} днів тому
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	Не вдалося відкрити {name}: {e}
-@msg	Download cancelled	Завантаження скасовано
-@msg	{name} updated to {version}	Застосунок {name} оновлено до {version}
-@msg	{name} installed: {version}	Застосунок {name} встановлено: {version}
-@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	Застосунок {name} оновлено до {version} (у цьому випуску немає контрольних сум, тому перевірено лише розмір)
-@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	Застосунок {name} встановлено: {version} (у цьому випуску немає контрольних сум, тому перевірено лише розмір)
-@msg	{name} was removed	Застосунок {name} видалено
-@msg	{name} is running. Quit it, then try again.	Застосунок {name} запущено. Закрийте його та спробуйте ще раз.
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	Застосунок {name} встановлено з репозиторію {repo} або з AUR ({pkg}). Оновіть його командою {cmd} або sudo pacman -Syu
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	Застосунок {name} встановлено з репозиторію {repo} або з AUR ({pkg}). Оновіть його за допомогою вашого помічника AUR (наприклад: yay -S {pkg}) або командою sudo pacman -Syu
-@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	Застосунок {name} встановлено з AUR ({pkg}). Оновіть його командою {cmd}
-@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	Застосунок {name} встановлено з AUR ({pkg}). Оновіть його за допомогою вашого помічника AUR (наприклад: yay -S {pkg})
 
 # Command IDs for menu items (@id)
 # Format: @id<TAB>command_id<TAB>translation
 @id	app.install	Встановити
-@id	app.update	Оновити до {v}
-@id	app.open	Відкрити
-@id	app.download	Завантажити для {os}
-@id	app.reveal	Показати в Finder
-@id	app.reinstall	Перевстановити
-@id	app.uninstall	Видалити…
-@id	app.notes	Примітки до випуску
-@id	app.website	Вебсайт
-@id	app.github	Репозиторій на GitHub
-@id	app.releases	Усі випуски
-@id	launcher.update	Оновити й перезапустити
-@id	launcher.download	Завантажити
-@id	launcher.notes	Що нового
-@id	launcher.dismiss	Закрити
-@id	settings.open	Налаштування
-@id	settings.quit	Вийти з ArtCraft Launcher
-@id	view.grid	Сітка
-@id	view.table	Таблиця
-@id	filter.all	Усі
-@id	filter.installed	Встановлені
-@id	filter.updates	Оновлення
-@id	filter.notinstalled	Не встановлені
-@id	sort.suite	За порядком у наборі
-@id	sort.name	Назва
-@id	sort.status	Статус
-@id	sort.installed	Встановлена версія
-@id	sort.latest	Остання версія
-@id	sort.released	Найновіший випуск
-@id	help.discord	Discord
-@id	help.github	GitHub
-@id	help.website	Вебсайт
-@id	update.check	Перевірити оновлення
-@id	update.check_auto	Перевіряти оновлення автоматично
-@id	update.notify	Повідомляти, коли для встановленого застосунку з’являється оновлення
-@id	update.prereleases	Включати передвипуски (бета-версії та реліз-кандидати)
-@id	linux.preferred_kind	Встановлювати нові застосунки як
-@id	tray.close_to_tray	Продовжувати роботу в треї після закриття вікна
-@id	tray.show_on_current_desktop	Показувати вікно на поточному робочому столі
-@id	tray.login_item	Запускати ArtCraft Launcher під час входу в систему
-@id	appearance.theme	Зовнішній вигляд
 
 # Tray (menu bar) menu and tooltip
 	Show ArtCraft Launcher	Показати ArtCraft Launcher
@@ -382,7 +312,6 @@ filter	Installed	Встановлені
 	Next picture (→)	Наступне зображення (→)
 	Loading pictures…	Завантаження зображень…
 	Pictures couldn't be loaded. Reopen this page to try again.	Не вдалося завантажити зображення. Відкрийте цю сторінку ще раз.
-@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · {n} оновлення|ArtCraft Launcher · {n} оновлення|ArtCraft Launcher · {n} оновлень
 	Download size: {size}	Розмір завантаження: {size}
 	Install folder	Папка встановлення
 	Default install folder	Папка встановлення за замовчуванням
@@ -393,14 +322,6 @@ filter	Installed	Встановлені
 	Custom folders use AppImage on Linux.	Для власних папок у Linux використовується AppImage.
 	On Linux, custom folders use AppImage format.	У Linux для власних папок використовується формат AppImage.
 	The system manages install locations here.	Тут розташуванням застосунків керує система.
-@msg	couldn't use install folder {path}: {reason}	не вдалося використати папку встановлення {path}: {reason}
-@msg	this release has no AppImage for a custom install folder	у цьому випуску немає AppImage для власної папки встановлення
-@msg	custom install folders aren't supported on this system	ця система не підтримує власні папки встановлення
-@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} уже існує і не був встановлений через ArtCraft Launcher
-@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	не вдалося перемістити {path} у Кошик ({reason}). Натомість видаліть його у Finder.
-@msg	Desktop shortcut created for {name}	Ярлик на робочому столі для {name} створено
-@msg	Couldn't create the desktop shortcut: {e}	Не вдалося створити ярлик на робочому столі: {e}
-@msg	A desktop shortcut named {name} already exists	Ярлик на робочому столі з назвою {name} уже існує
 	Apps are placed inside this folder.	Застосунки розміщуються всередині цієї папки.
 	Replace what's there?	Замінити наявне?
 	{path} already exists. Installing {name} will overwrite it.	{path} уже існує. Встановлення {name} перезапише його.
@@ -425,26 +346,9 @@ filter	Installed	Встановлені
 	Your files may not open in older versions.	У старіших версіях ваші файли можуть не відкритися.
 	Enable automatic installs in Settings to follow new nightly builds.	Щоб отримувати нові нічні збірки, увімкніть автоматичне встановлення в налаштуваннях.
 texturecraft	3D texture painting	Малювання 3D-текстур
-texturecraft	Paint materials on 3D models and export textures.	Малюйте матеріали на 3D-моделях і експортуйте текстури.
-texturecraft	Materials	Матеріали
-texturecraft	Mesh maps	Карти сітки
-texturecraft	Bake mesh maps and use smart materials.	Запікайте карти сітки та використовуйте розумні матеріали.
-texturecraft	Paint textures on 3D models.	Малюйте текстури на 3D-моделях.
 materialcraft	Procedural material design	Процедурний дизайн матеріалів
-materialcraft	Build materials with node graphs.	Створюйте матеріали за допомогою графів вузлів.
-materialcraft	Create tileable PBR materials and export texture maps.	Створюйте безшовні PBR-матеріали та експортуйте карти текстур.
-materialcraft	Node graphs	Графи вузлів
-materialcraft	Combine noises, patterns and filters.	Поєднуйте шуми, візерунки та фільтри.
-materialcraft	Live previews	Перегляд у реальному часі
-materialcraft	Preview materials in 2D and on 3D models.	Переглядайте матеріали у 2D та на 3D-моделях.
 	Hide community apps	Приховати застосунки спільноти
 anicraft	2D vector animation	2D-векторна анімація
-anicraft	Vector animation on a timeline you know.	Векторна анімація на звичній шкалі часу.
-anicraft	Open-source 2D vector animation, built in pure Rust.	2D-векторна анімація з відкритим кодом, написана на чистому Rust.
-anicraft	Familiar by design	Звичний інтерфейс
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Сцена, інструменти, шкала часу, шари, ключові кадри, Властивості та Бібліотека розташовані там, де їх очікують аніматори, а шлейф кальки полегшує роботу з проміжними кадрами.
-anicraft	Tweens that ease	Плавні переходи
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Класичні переходи з вісьмома пресетами плавності та власними кривими, а також переходи, що перетворюють один векторний контур на інший.
 
 # Agent integration and download scheduling.
 	AI agents	ШІ-агенти
@@ -545,14 +449,12 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	Оголошення
 	No announcements	Немає оголошень
-@plural	Announcements, {n} unread|Announcements, {n} unread	Оголошення, {n} непрочитане|Оголошення, {n} непрочитані|Оголошення, {n} непрочитаних
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
-@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}
@@ -679,3 +581,14 @@ stencilcraft	Vinyl, stencil and laser cut studio	Студія вінілу, тр
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.

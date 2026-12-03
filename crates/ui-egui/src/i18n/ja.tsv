@@ -215,17 +215,6 @@ figcraft	Interface design and prototyping	インターフェースデザイン�
 
 # Contextual: month abbreviations for date rendering
 month	Jan	1月
-month	Feb	2月
-month	Mar	3月
-month	Apr	4月
-month	May	5月
-month	Jun	6月
-month	Jul	7月
-month	Aug	8月
-month	Sep	9月
-month	Oct	10月
-month	Nov	11月
-month	Dec	12月
 	Not checked yet	まだ確認していません
 	Next GitHub check at {time}	次回の GitHub 確認: {time}
 	Next check at {time}	次回の確認: {time}
@@ -297,9 +286,6 @@ month	Dec	12月
 
 # Contextual: table column headers
 column	App	アプリ
-column	Installed	インストール済みバージョン
-column	Latest	最新バージョン
-column	Released	公開日
 
 # Contextual: the filter tab names a group (the status pill says "Installed")
 filter	Installed	インストール済み
@@ -322,69 +308,13 @@ filter	Installed	インストール済み
 
 # Plural forms for Japanese (one form: Japanese nouns don't inflect for number)
 @plural	{n} app|{n} apps	{n} 個のアプリ
-@plural	{n} min ago|{n} min ago	{n} 分前
-@plural	{n} h ago|{n} h ago	{n} 時間前
-@plural	{n} day ago|{n} days ago	{n} 日前
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	{name} を開けませんでした: {e}
-@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	ArtCraft Launcher のウィンドウを {backend} で起動できませんでした: {e}
-@msg	Download cancelled	ダウンロードをキャンセルしました
-@msg	{name} updated to {version}	{name} を {version} に更新しました
-@msg	{name} installed: {version}	{name} をインストールしました: {version}
-@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	{name} を {version} に更新しました（このリリースはチェックサムを公開していないため、サイズのみ確認しました）
-@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	{name} をインストールしました: {version}（このリリースはチェックサムを公開していないため、サイズのみ確認しました）
-@msg	{name} was removed	{name} をアンインストールしました
-@msg	{name} is running. Quit it, then try again.	{name} が実行中です。終了してから再試行してください。
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	{name} は {repo} リポジトリまたは AUR からインストールされています ({pkg})。{cmd} または sudo pacman -Syu で更新してください。
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	{name} は {repo} リポジトリまたは AUR からインストールされています ({pkg})。AUR ヘルパー (例: yay -S {pkg}) または sudo pacman -Syu で更新してください。
-@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	{name} は AUR からインストールされています ({pkg})。{cmd} で更新してください。
-@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	{name} は AUR からインストールされています ({pkg})。AUR ヘルパー (例: yay -S {pkg}) で更新してください。
 
 # Command IDs for menu items (@id)
 # Format: @id<TAB>command_id<TAB>translation
 @id	app.install	インストール
-@id	app.update	{v} に更新
-@id	app.open	開く
-@id	app.download	{os} 版をダウンロード
-@id	app.reveal	Finder で表示
-@id	app.reinstall	再インストール
-@id	app.uninstall	アンインストール…
-@id	app.notes	リリースノート
-@id	app.website	ウェブサイト
-@id	app.github	GitHub リポジトリ
-@id	app.releases	すべてのリリース
-@id	launcher.update	更新して再起動
-@id	launcher.download	ダウンロード
-@id	launcher.notes	新着情報
-@id	launcher.dismiss	閉じる
-@id	settings.open	設定
-@id	settings.quit	ArtCraft Launcher を終了
-@id	view.grid	グリッド
-@id	view.table	テーブル
-@id	filter.all	すべて
-@id	filter.installed	インストール済み
-@id	filter.updates	更新
-@id	filter.notinstalled	未インストール
-@id	sort.suite	スイート順
-@id	sort.name	名前
-@id	sort.inspired	参考アプリ
-@id	sort.status	ステータス
-@id	sort.installed	インストール済みバージョン
-@id	sort.latest	最新バージョン
-@id	sort.released	最新リリース
-@id	help.discord	Discord
-@id	help.github	GitHub
-@id	help.website	ウェブサイト
-@id	update.check	更新を確認
-@id	update.check_auto	自動で更新を確認
-@id	update.notify	インストール済みアプリに更新があるときに通知する
-@id	update.prereleases	プレリリース（ベータ版とリリース候補）を含める
-@id	linux.preferred_kind	新しいアプリのインストール形式
-@id	tray.close_to_tray	ウィンドウを閉じてもトレイで実行し続ける
-@id	tray.show_on_current_desktop	現在のデスクトップにウィンドウを表示
-@id	tray.login_item	ログイン時に ArtCraft Launcher を起動
-@id	appearance.theme	外観
 
 # Tray (menu bar) menu and tooltip
 	Show ArtCraft Launcher	ArtCraft Launcher を表示
@@ -392,7 +322,6 @@ filter	Installed	インストール済み
 	Visit getartcraft.com	getartcraft.com を開く
 	ArtCraft on GitHub	GitHub の ArtCraft
 	Join the ArtCraft Discord	ArtCraft Discord に参加
-@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · {n} 件の更新があります
 
 	Download size: {size}	ダウンロードサイズ: {size}
 	Install folder	インストール先フォルダー
@@ -404,14 +333,6 @@ filter	Installed	インストール済み
 	Custom folders use AppImage on Linux.	Linux では、任意のフォルダーにインストールする場合は AppImage を使用します。
 	On Linux, custom folders use AppImage format.	Linux で任意のフォルダーを指定した場合は、AppImage 形式を使用します。
 	The system manages install locations here.	この環境ではシステムがインストール先を管理します。
-@msg	couldn't use install folder {path}: {reason}	インストール先フォルダー {path} を使用できませんでした: {reason}
-@msg	this release has no AppImage for a custom install folder	このリリースには任意のインストール先フォルダーで使用できる AppImage がありません
-@msg	custom install folders aren't supported on this system	このシステムではインストール先フォルダーの変更に対応していません
-@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} は既に存在し、ArtCraft Launcher でインストールされたものではありません
-@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	{path} をゴミ箱に移動できませんでした（{reason}）。Finder で削除してください。
-@msg	Desktop shortcut created for {name}	{name} のデスクトップショートカットを作成しました
-@msg	Couldn't create the desktop shortcut: {e}	デスクトップショートカットを作成できませんでした: {e}
-@msg	A desktop shortcut named {name} already exists	「{name}」というデスクトップショートカットは既に存在します
 	Apps are placed inside this folder.	アプリはこのフォルダー内に配置されます。
 	Replace what's there?	既存の項目を置き換えますか？
 	{path} already exists. Installing {name} will overwrite it.	{path} は既に存在します。{name} をインストールすると上書きされます。
@@ -424,8 +345,6 @@ filter	Installed	インストール済み
 	Previous app	前のアプリ
 	Show {n} more changes	さらに {n} 件の変更を表示
 	Last updated: {date}	最終更新: {date}
-column	Version	バージョン
-column	Author	作者
 	Choose version	バージョンを選択
 	latest {version}	最新 {version}
 	{version} (latest release)	{version}（最新リリース）
@@ -438,30 +357,13 @@ column	Author	作者
 	Your files may not open in older versions.	古いバージョンではファイルを開けない場合があります。
 	Enable automatic installs in Settings to follow new nightly builds.	新しいナイトリービルドを自動的に受け取るには、設定で自動インストールを有効にしてください。
 texturecraft	3D texture painting	3Dテクスチャペイント
-texturecraft	Paint materials on 3D models and export textures.	3Dモデルにマテリアルを塗り、テクスチャを書き出します。
-texturecraft	Materials	マテリアル
-texturecraft	Mesh maps	メッシュマップ
-texturecraft	Bake mesh maps and use smart materials.	メッシュマップをベイクし、スマートマテリアルを使用します。
-texturecraft	Paint textures on 3D models.	3Dモデルにテクスチャを描きます。
 	Hide community apps	コミュニティアプリを非表示
 materialcraft	Procedural material design	プロシージャルマテリアルの作成
-materialcraft	Build materials with node graphs.	ノードグラフでマテリアルを作成します。
-materialcraft	Create tileable PBR materials and export texture maps.	継ぎ目なく繰り返せるPBRマテリアルを作成し、テクスチャマップを書き出します。
-materialcraft	Node graphs	ノードグラフ
-materialcraft	Combine noises, patterns and filters.	ノイズ、パターン、フィルターを組み合わせます。
-materialcraft	Live previews	リアルタイムプレビュー
-materialcraft	Preview materials in 2D and on 3D models.	マテリアルを2Dと3Dモデル上でプレビューします。
 	Advanced	詳細設定
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Flatpak バンドルを ArtCraft OCI に移行する（実験的）
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	更新時に対応するパッケージがあれば ArtCraft 公式アプリを移行します。なければ引き続きバンドルを使用します。
 	The OCI repository is a preview with GPG verification disabled.	OCI リポジトリはプレビュー版で、GPG 検証は無効になっています。
 anicraft	2D vector animation	2Dベクターアニメーション
-anicraft	Vector animation on a timeline you know.	慣れ親しんだタイムラインでのベクターアニメーション。
-anicraft	Open-source 2D vector animation, built in pure Rust.	ピュアRustで構築されたオープンソースの2Dベクターアニメーション。
-anicraft	Familiar by design	直感的なデザイン
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	ステージ、ツール、タイムライン、レイヤー、キーフレーム、プロパティ、ライブラリが期待通りの場所に配置され、オニオンスキンも備えています。
-anicraft	Tweens that ease	滑らかなトゥイーン
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	8つのイージングプリセットとカスタム曲線を持つクラシックトゥイーン、そしてシェイプトゥイーンに対応。
 	Version pinned to {version}. Click to unlock.	バージョンは {version} に固定されています。クリックすると固定を解除します。
 	Unlock version?	バージョンの固定を解除しますか？
 	{app} is pinned to {version}. Follow the latest release instead?	{app} は {version} に固定されています。代わりに最新リリースを使用しますか？
@@ -562,14 +464,12 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	お知らせ
 	No announcements	お知らせはありません
-@plural	Announcements, {n} unread|Announcements, {n} unread	お知らせ、未読 {n} 件
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
-@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}
@@ -696,3 +596,14 @@ stencilcraft	Vinyl, stencil and laser cut studio	ビニール・ステンシル�
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.

@@ -211,17 +211,6 @@ figcraft	Interface design and prototyping	Дизайн интерфейсов и
 
 # Contextual: month abbreviations for date rendering
 month	Jan	янв.
-month	Feb	февр.
-month	Mar	март
-month	Apr	апр.
-month	May	май
-month	Jun	июнь
-month	Jul	июль
-month	Aug	авг.
-month	Sep	сент.
-month	Oct	окт.
-month	Nov	нояб.
-month	Dec	дек.
 	Not checked yet	Ещё не проверялось
 	Next GitHub check at {time}	Следующая проверка GitHub в {time}
 	Next check at {time}	Следующая проверка в {time}
@@ -291,9 +280,6 @@ month	Dec	дек.
 
 # Contextual: table column headers
 column	App	Приложение
-column	Installed	Текущая
-column	Latest	Последняя
-column	Released	Дата релиза
 
 # Contextual: the filter tab names a group (the status pill says "Installed")
 filter	Installed	Установлены
@@ -301,68 +287,13 @@ filter	Installed	Установлены
 
 # Plural forms for Russian (one|few|many)
 @plural	{n} app|{n} apps	{n} приложение|{n} приложения|{n} приложений
-@plural	{n} min ago|{n} min ago	{n} минуту назад|{n} минуты назад|{n} минут назад
-@plural	{n} h ago|{n} h ago	{n} час назад|{n} часа назад|{n} часов назад
-@plural	{n} day ago|{n} days ago	{n} день назад|{n} дня назад|{n} дней назад
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	Не удалось открыть {name}: {e}
-@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	Не удалось открыть окно ArtCraft Launcher на {backend}: {e}
-@msg	Download cancelled	Скачивание отменено
-@msg	{name} updated to {version}	Приложение {name} обновлено до {version}
-@msg	{name} installed: {version}	Приложение {name} установлено: {version}
-@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	Приложение {name} обновлено до {version} (в этом релизе нет контрольных сумм, поэтому проверен только размер)
-@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	Приложение {name} установлено: {version} (в этом релизе нет контрольных сумм, поэтому проверен только размер)
-@msg	{name} was removed	Приложение {name} удалено
-@msg	{name} is running. Quit it, then try again.	Приложение {name} запущено. Закройте его и попробуйте снова.
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	Приложение {name} установлено из репозитория {repo} или из AUR ({pkg}). Обновите его командой {cmd} или sudo pacman -Syu
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	Приложение {name} установлено из репозитория {repo} или из AUR ({pkg}). Обновите его с помощью вашего помощника AUR (например: yay -S {pkg}) или командой sudo pacman -Syu
-@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	Приложение {name} установлено из AUR ({pkg}). Обновите его командой {cmd}
-@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	Приложение {name} установлено из AUR ({pkg}). Обновите его с помощью вашего помощника AUR (например: yay -S {pkg})
 
 # Command IDs for menu items (@id)
 # Format: @id<TAB>command_id<TAB>translation
 @id	app.install	Установить
-@id	app.update	Обновить до {v}
-@id	app.open	Открыть
-@id	app.download	Скачать для {os}
-@id	app.reveal	Показать в Finder
-@id	app.reinstall	Переустановить
-@id	app.uninstall	Удалить…
-@id	app.notes	Заметки к релизу
-@id	app.website	Веб-сайт
-@id	app.github	Репозиторий на GitHub
-@id	app.releases	Все релизы
-@id	launcher.update	Обновить и перезапустить
-@id	launcher.download	Скачать
-@id	launcher.notes	Что нового
-@id	launcher.dismiss	Закрыть
-@id	settings.open	Настройки
-@id	settings.quit	Выйти из ArtCraft Launcher
-@id	view.grid	Сетка
-@id	view.table	Таблица
-@id	filter.all	Все
-@id	filter.installed	Установленные
-@id	filter.updates	Обновления
-@id	filter.notinstalled	Не установленные
-@id	sort.suite	По классу приложений
-@id	sort.name	Имя
-@id	sort.status	Статус
-@id	sort.installed	Установленная версия
-@id	sort.latest	Последняя версия
-@id	sort.released	Новый релиз
-@id	help.discord	Discord
-@id	help.github	GitHub
-@id	help.website	Веб-сайт
-@id	update.check	Проверить обновления
-@id	update.check_auto	Проверять обновления автоматически
-@id	update.notify	Уведомлять, когда у установленного приложения есть обновление
-@id	update.prereleases	Включать предварительные релизы (бета и RC)
-@id	linux.preferred_kind	Устанавливать новые приложения как
-@id	tray.close_to_tray	Оставаться в трее при закрытии окна
-@id	tray.show_on_current_desktop	Показывать окно на текущем рабочем столе
-@id	tray.login_item	Запускать ArtCraft Launcher при входе в систему
-@id	appearance.theme	Внешний вид
 
 # Tray (menu bar) menu and tooltip
 	Show ArtCraft Launcher	Показать ArtCraft Launcher
@@ -385,7 +316,6 @@ filter	Installed	Установлены
 	Next picture (→)	Следующее изображение (→)
 	Loading pictures…	Загрузка изображений…
 	Pictures couldn't be loaded. Reopen this page to try again.	Не удалось загрузить изображения. Откройте страницу снова, чтобы повторить попытку.
-@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · {n} обновление|ArtCraft Launcher · {n} обновления|ArtCraft Launcher · {n} обновлений
 
 	Download size: {size}	Размер загрузки: {size}
 	Install folder	Папка установки
@@ -397,14 +327,6 @@ filter	Installed	Установлены
 	Custom folders use AppImage on Linux.	В Linux для установки в выбранную папку используется AppImage.
 	On Linux, custom folders use AppImage format.	В Linux для установки в выбранную папку используется AppImage.
 	The system manages install locations here.	В этой среде расположением приложений управляет система.
-@msg	couldn't use install folder {path}: {reason}	не удалось использовать папку установки {path}: {reason}
-@msg	this release has no AppImage for a custom install folder	в этом выпуске нет AppImage для установки в выбранную папку
-@msg	custom install folders aren't supported on this system	в этой системе выбор папки установки не поддерживается
-@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} уже существует и не был установлен через ArtCraft Launcher
-@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	не удалось переместить {path} в Корзину ({reason}). Удалите его через Finder.
-@msg	Desktop shortcut created for {name}	Ярлык на рабочем столе создан для {name}
-@msg	Couldn't create the desktop shortcut: {e}	Не удалось создать ярлык на рабочем столе: {e}
-@msg	A desktop shortcut named {name} already exists	Ярлык на рабочем столе с именем {name} уже существует
 	Apps are placed inside this folder.	Приложения размещаются внутри этой папки.
 	Replace what's there?	Заменить существующее?
 	{path} already exists. Installing {name} will overwrite it.	{path} уже существует. Установка {name} перезапишет его.
@@ -417,8 +339,6 @@ filter	Installed	Установлены
 	Previous app	Предыдущее приложение
 	Show {n} more changes	Показать ещё изменений: {n}
 	Last updated: {date}	Последнее обновление: {date}
-column	Version	Версия
-column	Author	Автор
 	Choose version	Выбрать версию
 	latest {version}	последняя {version}
 	{version} (latest release)	{version} (последний релиз)
@@ -431,30 +351,13 @@ column	Author	Автор
 	Your files may not open in older versions.	В старой версии ваши файлы могут не открыться.
 	Enable automatic installs in Settings to follow new nightly builds.	Чтобы получать новые ночные сборки, включите автоматическую установку в настройках.
 texturecraft	3D texture painting	Рисование 3D-текстур
-texturecraft	Paint materials on 3D models and export textures.	Рисуйте материалы на 3D-моделях и экспортируйте текстуры.
-texturecraft	Materials	Материалы
-texturecraft	Mesh maps	Карты сетки
-texturecraft	Bake mesh maps and use smart materials.	Запекайте карты сетки и используйте умные материалы.
-texturecraft	Paint textures on 3D models.	Рисуйте текстуры на 3D-моделях.
 	Hide community apps	Скрыть приложения сообщества
 materialcraft	Procedural material design	Создание процедурных материалов
-materialcraft	Build materials with node graphs.	Создавайте материалы с помощью графов узлов.
-materialcraft	Create tileable PBR materials and export texture maps.	Создавайте бесшовные PBR-материалы и экспортируйте карты текстур.
-materialcraft	Node graphs	Графы узлов
-materialcraft	Combine noises, patterns and filters.	Комбинируйте шумы, узоры и фильтры.
-materialcraft	Live previews	Предпросмотр в реальном времени
-materialcraft	Preview materials in 2D and on 3D models.	Просматривайте материалы в 2D и на 3D-моделях.
 	Advanced	Дополнительно
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Переводить пакеты Flatpak на ArtCraft OCI (экспериментально)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	При обновлении переводить приложения ArtCraft на репозиторий, если доступен соответствующий пакет. Иначе продолжать использовать отдельные пакеты.
 	The OCI repository is a preview with GPG verification disabled.	Репозиторий OCI работает в предварительном режиме с отключённой проверкой GPG.
 anicraft	2D vector animation	2D-векторная анимация
-anicraft	Vector animation on a timeline you know.	Векторная анимация на привычной временной шкале.
-anicraft	Open-source 2D vector animation, built in pure Rust.	2D-векторная анимация с открытым исходным кодом на чистом Rust.
-anicraft	Familiar by design	Привычный интерфейс
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Сцена, инструменты, шкала времени, слои, ключевые кадры, Свойства и Библиотека там, где их ждут аниматоры, со шлейфом калькирования.
-anicraft	Tweens that ease	Плавные твины
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Классические твины с восемью пресетами замедления и кривыми, а также твины формы.
 	Version pinned to {version}. Click to unlock.	Версия закреплена на {version}. Нажмите, чтобы разблокировать.
 	Unlock version?	Разблокировать версию?
 	{app} is pinned to {version}. Follow the latest release instead?	Для {app} закреплена версия {version}. Перейти на последнюю версию?
@@ -555,14 +458,12 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	Объявления
 	No announcements	Нет объявлений
-@plural	Announcements, {n} unread|Announcements, {n} unread	Объявления, {n} непрочитанное|Объявления, {n} непрочитанных|Объявления, {n} непрочитанных
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
-@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}
@@ -689,3 +590,14 @@ stencilcraft	Vinyl, stencil and laser cut studio	Студия винила, тр
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.

@@ -170,17 +170,6 @@ soundcraft	Recording, editing and mixing audio	Snimanje, uređivanje i miješanj
 loopcraft	Pattern-based music workstation	Radna stanica za stvaranje muzike pomoću obrazaca
 figcraft	Interface design and prototyping	Dizajn interfejsa i prototipiranje
 month	Jan	jan
-month	Feb	feb
-month	Mar	mar
-month	Apr	apr
-month	May	maj
-month	Jun	jun
-month	Jul	jul
-month	Aug	aug
-month	Sep	sep
-month	Oct	okt
-month	Nov	nov
-month	Dec	dec
 	Not checked yet	Još nije provjereno
 	Next GitHub check at {time}	Sljedeća provjera GitHuba u {time}
 	Next check at {time}	Sljedeća provjera u {time}
@@ -250,9 +239,6 @@ month	Dec	dec
 	When on, opening the launcher from the menu bar brings its window to the desktop you're on. When off, macOS switches you to the desktop the window was on.	Kad je uključeno, otvaranje pokretača iz trake menija dovodi njegov prozor na radnu površinu na kojoj se nalazite. Kad je isključeno, macOS vas prebacuje na radnu površinu na kojoj je bio prozor.
 	Couldn't change the login item: {e}	Nije moguće promijeniti stavku prijave: {e}
 column	App	Aplikacija
-column	Installed	Instalirano
-column	Latest	Najnovije
-column	Released	Objavljeno
 filter	Installed	Instalirano
 	App details	Detalji aplikacije
 	More actions for {name}	Više radnji za {name}
@@ -271,69 +257,13 @@ filter	Installed	Instalirano
 	Pictures couldn't be loaded. Reopen this page to try again.	Slike nije moguće učitati. Ponovo otvorite ovu stranicu da pokušate opet.
 	{name} details	Detalji: {name}
 @plural	{n} app|{n} apps	{n} aplikacija|{n} aplikacije|{n} aplikacija
-@plural	{n} min ago|{n} min ago	prije {n} min|prije {n} min|prije {n} min
-@plural	{n} h ago|{n} h ago	prije {n} h|prije {n} h|prije {n} h
-@plural	{n} day ago|{n} days ago	prije {n} dan|prije {n} dana|prije {n} dana
 @msg	Couldn't open {name}: {e}	Nije moguće otvoriti {name}: {e}
-@msg	Download cancelled	Preuzimanje otkazano
-@msg	{name} updated to {version}	{name} je ažuriran na {version}
-@msg	{name} installed: {version}	{name} je instaliran: {version}
-@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	{name} je ažuriran na {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina)
-@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	{name} je instaliran: {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina)
-@msg	{name} was removed	{name} je uklonjen
-@msg	{name} is running. Quit it, then try again.	{name} je pokrenut. Zatvorite ga i pokušajte ponovo.
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	{name} je instaliran iz repozitorija {repo} ili AUR-a ({pkg}). Ažurirajte ga pomoću {cmd} ili sudo pacman -Syu
-@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	{name} je instaliran iz repozitorija {repo} ili AUR-a ({pkg}). Ažurirajte ga svojim AUR pomoćnikom (na primjer: yay -S {pkg}) ili sudo pacman -Syu
-@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	{name} je instaliran iz AUR-a ({pkg}). Ažurirajte ga pomoću {cmd}
-@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	{name} je instaliran iz AUR-a ({pkg}). Ažurirajte ga svojim AUR pomoćnikom (na primjer: yay -S {pkg})
 @id	app.install	Instaliraj
-@id	app.update	Ažuriraj na {v}
-@id	app.open	Otvori
-@id	app.download	Preuzmi za {os}
-@id	app.reveal	Prikaži u Finderu
-@id	app.reinstall	Ponovo instaliraj
-@id	app.uninstall	Deinstaliraj…
-@id	app.notes	Bilješke o izdanju
-@id	app.website	Web stranica
-@id	app.github	GitHub repozitorij
-@id	app.releases	Sva izdanja
-@id	launcher.update	Ažuriraj i ponovo pokreni
-@id	launcher.download	Preuzmi
-@id	launcher.notes	Šta je novo
-@id	launcher.dismiss	Odbaci
-@id	settings.open	Postavke
-@id	settings.quit	Zatvori ArtCraft Launcher
-@id	view.grid	Mreža
-@id	view.table	Tabela
-@id	filter.all	Sve
-@id	filter.installed	Instalirano
-@id	filter.updates	Ažuriranja
-@id	filter.notinstalled	Nije instalirano
-@id	sort.suite	Redoslijed u paketu
-@id	sort.name	Naziv
-@id	sort.inspired	Inspirisano sa
-@id	sort.status	Status
-@id	sort.installed	Instalirana verzija
-@id	sort.latest	Najnovija verzija
-@id	sort.released	Najnovije izdanje
-@id	help.discord	Discord
-@id	help.github	GitHub
-@id	help.website	Web stranica
-@id	update.check	Provjeri ažuriranja
-@id	update.check_auto	Automatski provjeravaj ažuriranja
-@id	update.notify	Obavijesti me kad instalirana aplikacija ima ažuriranje
-@id	update.prereleases	Uključi probna izdanja (beta verzije i kandidate za izdanje)
-@id	linux.preferred_kind	Instaliraj nove aplikacije kao
-@id	tray.close_to_tray	Nastavi raditi u sistemskoj traci kad se prozor zatvori
-@id	tray.show_on_current_desktop	Prikaži prozor na trenutnoj radnoj površini
-@id	tray.login_item	Pokreni ArtCraft Launcher pri prijavi
-@id	appearance.theme	Izgled
 	Show ArtCraft Launcher	Prikaži ArtCraft Launcher
 	Check for Updates	Provjeri ažuriranja
 	Visit getartcraft.com	Posjetite getartcraft.com
 	ArtCraft on GitHub	ArtCraft na GitHubu
 	Join the ArtCraft Discord	Pridružite se ArtCraft Discordu
-@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · dostupno {n} ažuriranje|ArtCraft Launcher · dostupna {n} ažuriranja|ArtCraft Launcher · dostupno {n} ažuriranja
 	Install folder	Folder za instalaciju
 	Default install folder	Zadani folder za instalaciju
 	System default	Zadano sistemom
@@ -343,11 +273,6 @@ filter	Installed	Instalirano
 	Custom folders use AppImage on Linux.	Prilagođeni folderi na Linuxu koriste AppImage.
 	On Linux, custom folders use AppImage format.	Na Linuxu prilagođeni folderi koriste format AppImage.
 	The system manages install locations here.	Sistem ovdje upravlja lokacijama instalacije.
-@msg	couldn't use install folder {path}: {reason}	nije moguće koristiti folder za instalaciju {path}: {reason}
-@msg	this release has no AppImage for a custom install folder	ovo izdanje nema AppImage za prilagođeni folder za instalaciju
-@msg	custom install folders aren't supported on this system	prilagođeni folderi za instalaciju nisu podržani na ovom sistemu
-@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} već postoji i nije ga instalirao ArtCraft Launcher
-@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	nije moguće premjestiti {path} u Smeće ({reason}). Uklonite ga u Finderu.
 	Apps are placed inside this folder.	Aplikacije se smještaju u ovaj folder.
 	Replace what's there?	Zamijeniti postojeće?
 	{path} already exists. Installing {name} will overwrite it.	{path} već postoji. Instaliranje aplikacije {name} će ga prepisati.
@@ -360,8 +285,6 @@ filter	Installed	Instalirano
 	Previous app	Prethodna aplikacija
 	Show {n} more changes	Prikaži još promjena: {n}
 	Last updated: {date}	Posljednje ažuriranje: {date}
-column	Version	Verzija
-column	Author	Autor
 	Choose version	Odaberi verziju
 	latest {version}	najnovija {version}
 	{version} (latest release)	{version} (najnovije izdanje)
@@ -374,19 +297,8 @@ column	Author	Autor
 	Your files may not open in older versions.	Vaše datoteke se možda neće otvoriti u starijim verzijama.
 	Enable automatic installs in Settings to follow new nightly builds.	Omogućite automatske instalacije u Postavkama da pratite nove noćne verzije.
 texturecraft	3D texture painting	3D slikanje tekstura
-texturecraft	Paint materials on 3D models and export textures.	Slikajte materijale na 3D modelima i izvezite teksture.
-texturecraft	Materials	Materijali
-texturecraft	Mesh maps	Mape mreže
-texturecraft	Bake mesh maps and use smart materials.	Pecite mape mreže i koristite pametne materijale.
-texturecraft	Paint textures on 3D models.	Slikajte teksture na 3D modelima.
 	Hide community apps	Sakrij aplikacije zajednice
 materialcraft	Procedural material design	Proceduralni dizajn materijala
-materialcraft	Build materials with node graphs.	Pravite materijale pomoću grafova čvorova.
-materialcraft	Create tileable PBR materials and export texture maps.	Kreirajte PBR materijale koji se mogu popločavati i izvezite mape tekstura.
-materialcraft	Node graphs	Grafovi čvorova
-materialcraft	Combine noises, patterns and filters.	Kombinujte šumove, uzorke i filtere.
-materialcraft	Live previews	Pregledi uživo
-materialcraft	Preview materials in 2D and on 3D models.	Pregledajte materijale u 2D i na 3D modelima.
 	Advanced	Napredno
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Premjesti Flatpak pakete u ArtCraft OCI (eksperimentalno)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Pri ažuriranju prebaci vlastite aplikacije kada je odgovarajući paket dostupan. U suprotnom nastavi koristiti pakete.
@@ -429,12 +341,6 @@ materialcraft	Preview materials in 2D and on 3D models.	Pregledajte materijale u
 
 # Taglines for apps added on main.
 anicraft	2D vector animation	2D vektorska animacija
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Klasični tweenovi s osam unaprijed zadanih ublažavanja i vlastitim krivuljama, te tweenovi oblika koji jednu vektorsku konturu pretvaraju u drugu.
-anicraft	Familiar by design	Poznato po dizajnu
-anicraft	Open-source 2D vector animation, built in pure Rust.	2D vektorska animacija otvorenog koda, napisana u čistom Rustu.
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Scena, alati, vremenska linija, slojevi, ključni kadrovi, Svojstva i Biblioteka su tamo gdje ih animatori očekuju, uz onion skinning za međufaze.
-anicraft	Tweens that ease	Tweenovi s ublažavanjem
-anicraft	Vector animation on a timeline you know.	Vektorska animacija na vremenskoj liniji koju poznajete.
 mailcraft	Mail, calendar and contacts	Pošta, kalendar i kontakti
 notecraft	Notes, notebooks and canvas pages	Bilješke, bilježnice i stranice platna
 
@@ -448,10 +354,6 @@ notecraft	Notes, notebooks and canvas pages	Bilješke, bilježnice i stranice pl
 	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no agent can reach them, and the entries added here are removed.	Dok je ovo uključeno, AI aplikacije koje koriste MCP, poput Claudea, Cursora ili LM Studija, mogu raditi sa svakom instaliranom Craft aplikacijom preko jednog unosa. Dok je isključeno, nijedan agent ih ne može dosegnuti, a unosi dodani ovdje se uklanjaju.
 	{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing.	{client} učitava svoje MCP servere samo pri pokretanju, pa se Craft aplikacije pojavljuju nakon ponovnog pokretanja. Ponovno pokretanje zatvara {client}, uključujući odgovor koji još piše.
 artcraft	AI image and video creation	Kreiranje slika i videa pomoću AI
-@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	ArtCraft Launcher nije mogao otvoriti svoj prozor na {backend}: {e}
-@msg	Desktop shortcut created for {name}	Prečica na radnoj površini je kreirana za {name}
-@msg	Couldn't create the desktop shortcut: {e}	Nije moguće kreirati prečicu na radnoj površini: {e}
-@msg	A desktop shortcut named {name} already exists	Prečica na radnoj površini s nazivom {name} već postoji
 
 # Pinning apps to the top and the macOS Dock setting.
 	Pin {name} to top	Prikači {name} na vrh
@@ -533,14 +435,12 @@ artcraft	AI image and video creation	Kreiranje slika i videa pomoću AI
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	Obavještenja
 	No announcements	Nema obavještenja
-@plural	Announcements, {n} unread|Announcements, {n} unread	Obavještenja, {n} nepročitano|Obavještenja, {n} nepročitana|Obavještenja, {n} nepročitanih
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
-@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}
@@ -667,3 +567,14 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.
