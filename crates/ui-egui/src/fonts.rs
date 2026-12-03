@@ -302,8 +302,9 @@ impl FontsTab {
                 self.grid.show(ui, &self.catalog, &self.installer, settings);
                 return;
             }
-            if ui.button(tl!("Grid")).clicked() {
-                self.grid.full_library = false;
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.grid.view_switch(ui));
+            if !self.grid.full_library {
+                ui.ctx().request_repaint();
                 return;
             }
         }
