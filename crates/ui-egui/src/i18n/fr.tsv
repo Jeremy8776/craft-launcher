@@ -211,6 +211,17 @@ figcraft	Interface design and prototyping	Design d'interfaces et prototypage
 
 # Contextual: month abbreviations for date rendering
 month	Jan	janv.
+month	Feb	févr.
+month	Mar	mars
+month	Apr	avr.
+month	May	mai
+month	Jun	juin
+month	Jul	juil.
+month	Aug	août
+month	Sep	sept.
+month	Oct	oct.
+month	Nov	nov.
+month	Dec	déc.
 	Not checked yet	Pas encore vérifié
 	Next GitHub check at {time}	Prochaine vérification de GitHub à {time}
 	Next check at {time}	Prochaine vérification à {time}
@@ -281,6 +292,9 @@ month	Jan	janv.
 
 # Contextual: table column headers
 column	App	Application
+column	Installed	Installée
+column	Latest	Dernière
+column	Released	Date de publication
 
 # Contextual: the filter tab names a group (the status pill says "Installed")
 filter	Installed	Installées
@@ -288,13 +302,69 @@ filter	Installed	Installées
 
 # Plural forms for French (one|other)
 @plural	{n} app|{n} apps	{n} application|{n} applications
+@plural	{n} min ago|{n} min ago	il y a {n} min|il y a {n} min
+@plural	{n} h ago|{n} h ago	il y a {n} h|il y a {n} h
+@plural	{n} day ago|{n} days ago	il y a {n} jour|il y a {n} jours
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	Impossible d'ouvrir {name} : {e}
+@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	Impossible de démarrer la fenêtre d'ArtCraft Launcher avec {backend} : {e}
+@msg	Download cancelled	Téléchargement annulé
+@msg	{name} updated to {version}	{name} mis à jour vers {version}
+@msg	{name} installed: {version}	{name} installé : {version}
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	{name} mis à jour vers {version} (cette version ne publie pas de somme de contrôle : seule sa taille a été vérifiée)
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	{name} installé : {version} (cette version ne publie pas de somme de contrôle : seule sa taille a été vérifiée)
+@msg	{name} was removed	{name} a été supprimé
+@msg	{name} is running. Quit it, then try again.	{name} est en cours d'exécution. Quittez-le, puis réessayez.
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	{name} a été installé depuis le dépôt {repo} ou l'AUR ({pkg}). Mettez-le à jour avec {cmd} ou avec sudo pacman -Syu
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	{name} a été installé depuis le dépôt {repo} ou l'AUR ({pkg}). Mettez-le à jour avec votre assistant AUR (par exemple : yay -S {pkg}) ou avec sudo pacman -Syu
+@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	{name} a été installé depuis l'AUR ({pkg}). Mettez-le à jour avec {cmd}
+@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	{name} a été installé depuis l'AUR ({pkg}). Mettez-le à jour avec votre assistant AUR (par exemple : yay -S {pkg})
 
 # Command IDs for menu items (@id)
 # Format: @id<TAB>command_id<TAB>translation
 @id	app.install	Installer
+@id	app.update	Mettre à jour vers {v}
+@id	app.open	Ouvrir
+@id	app.download	Télécharger pour {os}
+@id	app.reveal	Afficher dans le Finder
+@id	app.reinstall	Réinstaller
+@id	app.uninstall	Désinstaller…
+@id	app.notes	Notes de version
+@id	app.website	Site web
+@id	app.github	Dépôt GitHub
+@id	app.releases	Toutes les versions
+@id	launcher.update	Mettre à jour et redémarrer
+@id	launcher.download	Télécharger
+@id	launcher.notes	Nouveautés
+@id	launcher.dismiss	Ignorer
+@id	settings.open	Réglages
+@id	settings.quit	Quitter ArtCraft Launcher
+@id	view.grid	Grille
+@id	view.table	Tableau
+@id	filter.all	Toutes
+@id	filter.installed	Installées
+@id	filter.updates	Mises à jour
+@id	filter.notinstalled	Non installées
+@id	sort.suite	Ordre de la suite
+@id	sort.name	Nom
+@id	sort.inspired	Inspirée de
+@id	sort.status	État
+@id	sort.installed	Version installée
+@id	sort.latest	Dernière version
+@id	sort.released	Version la plus récente
+@id	help.discord	Discord
+@id	help.github	GitHub
+@id	help.website	Site web
+@id	update.check	Rechercher des mises à jour
+@id	update.check_auto	Rechercher automatiquement les mises à jour
+@id	update.notify	Me prévenir quand une application installée a une mise à jour
+@id	update.prereleases	Inclure les préversions (bêtas et versions candidates)
+@id	linux.preferred_kind	Installer les nouvelles applications en tant que
+@id	tray.close_to_tray	Rester actif dans la zone de notification à la fermeture de la fenêtre
+@id	tray.show_on_current_desktop	Afficher la fenêtre sur le bureau actuel
+@id	tray.login_item	Lancer ArtCraft Launcher à l'ouverture de session
+@id	appearance.theme	Apparence
 
 # Tray (menu bar) menu and tooltip
 	Show ArtCraft Launcher	Afficher ArtCraft Launcher
@@ -317,6 +387,7 @@ filter	Installed	Installées
 	Next picture (→)	Image suivante (→)
 	Loading pictures…	Chargement des images…
 	Pictures couldn't be loaded. Reopen this page to try again.	Impossible de charger les images. Rouvrir la page permet de réessayer.
+@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · {n} mise à jour disponible|ArtCraft Launcher · {n} mises à jour disponibles
 
 	Download size: {size}	Taille du téléchargement : {size}
 	Install folder	Dossier d’installation
@@ -328,6 +399,14 @@ filter	Installed	Installées
 	Custom folders use AppImage on Linux.	Les dossiers personnalisés utilisent AppImage sous Linux.
 	On Linux, custom folders use AppImage format.	Les dossiers personnalisés utilisent AppImage sous Linux.
 	The system manages install locations here.	Le système gère les emplacements d’installation ici.
+@msg	couldn't use install folder {path}: {reason}	impossible d’utiliser le dossier d’installation {path} : {reason}
+@msg	this release has no AppImage for a custom install folder	cette version ne propose pas d’AppImage pour un dossier d’installation personnalisé
+@msg	custom install folders aren't supported on this system	les dossiers d’installation personnalisés ne sont pas pris en charge sur ce système
+@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} existe déjà et n’a pas été installé par ArtCraft Launcher
+@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	impossible de déplacer {path} vers la Corbeille ({reason}). Supprimez-le dans le Finder.
+@msg	Desktop shortcut created for {name}	Raccourci bureau créé pour {name}
+@msg	Couldn't create the desktop shortcut: {e}	Impossible de créer le raccourci bureau : {e}
+@msg	A desktop shortcut named {name} already exists	Un raccourci bureau nommé {name} existe déjà
 	Apps are placed inside this folder.	Les applications sont placées dans ce dossier.
 	Replace what's there?	Remplacer l’existant ?
 	{path} already exists. Installing {name} will overwrite it.	{path} existe déjà. L’installation de {name} l’écrasera.
@@ -340,6 +419,8 @@ filter	Installed	Installées
 	Previous app	Application précédente
 	Show {n} more changes	Afficher {n} modifications de plus
 	Last updated: {date}	Dernière mise à jour : {date}
+column	Version	Version
+column	Author	Auteur
 	Choose version	Choisir une version
 	latest {version}	dernière {version}
 	{version} (latest release)	{version} (dernière version)
@@ -352,13 +433,30 @@ filter	Installed	Installées
 	Your files may not open in older versions.	Tes fichiers pourraient ne pas s’ouvrir avec une ancienne version.
 	Enable automatic installs in Settings to follow new nightly builds.	Active les installations automatiques dans les paramètres pour recevoir les nouvelles versions nocturnes.
 texturecraft	3D texture painting	Peinture de textures 3D
+texturecraft	Paint materials on 3D models and export textures.	Peignez des matériaux sur des modèles 3D et exportez les textures.
+texturecraft	Materials	Matériaux
+texturecraft	Mesh maps	Cartes de maillage
+texturecraft	Bake mesh maps and use smart materials.	Calculez des cartes de maillage et utilisez des matériaux intelligents.
+texturecraft	Paint textures on 3D models.	Peignez des textures sur des modèles 3D.
 	Hide community apps	Masquer les applications communautaires
 materialcraft	Procedural material design	Conception de matériaux procéduraux
+materialcraft	Build materials with node graphs.	Créez des matériaux avec des graphes de nœuds.
+materialcraft	Create tileable PBR materials and export texture maps.	Créez des matériaux PBR répétables sans raccord et exportez des cartes de textures.
+materialcraft	Node graphs	Graphes de nœuds
+materialcraft	Combine noises, patterns and filters.	Combinez bruits, motifs et filtres.
+materialcraft	Live previews	Aperçus en direct
+materialcraft	Preview materials in 2D and on 3D models.	Visualisez les matériaux en 2D et sur des modèles 3D.
 	Advanced	Avancé
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Migrer les paquets Flatpak vers ArtCraft OCI (expérimental)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Lors des mises à jour, migrer les applications ArtCraft si le paquet correspondant est disponible. Sinon, continuer à utiliser les paquets autonomes.
 	The OCI repository is a preview with GPG verification disabled.	Le dépôt OCI est une version préliminaire avec la vérification GPG désactivée.
 anicraft	2D vector animation	Animation vectorielle 2D
+anicraft	Vector animation on a timeline you know.	Animation vectorielle sur une chronologie familière.
+anicraft	Open-source 2D vector animation, built in pure Rust.	Animation vectorielle 2D open source, conçue en pur Rust.
+anicraft	Familiar by design	Conception familière
+anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Scène, outils, chronologie, calques, images clés, Propriétés et Bibliothèque là où les animateurs les attendent, avec pelure d'oignon.
+anicraft	Tweens that ease	Interpolations fluides
+anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Interpolations classiques avec huit préréglages d'accélération et courbes personnalisées, plus interpolations de forme.
 	Version pinned to {version}. Click to unlock.	Version fixée à {version}. Cliquez pour la déverrouiller.
 	Unlock version?	Déverrouiller la version ?
 	{app} is pinned to {version}. Follow the latest release instead?	{app} est fixé à la version {version}. Suivre plutôt la dernière version ?
@@ -459,12 +557,14 @@ anicraft	2D vector animation	Animation vectorielle 2D
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	Annonces
 	No announcements	Aucune annonce
+@plural	Announcements, {n} unread|Announcements, {n} unread	Annonces, {n} non lue|Annonces, {n} non lues
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}

@@ -213,6 +213,17 @@ figcraft	Interface design and prototyping	Felülettervezés és prototípus-kés
 
 # Contextual: month abbreviations for date rendering
 month	Jan	jan.
+month	Feb	febr.
+month	Mar	márc.
+month	Apr	ápr.
+month	May	máj.
+month	Jun	jún.
+month	Jul	júl.
+month	Aug	aug.
+month	Sep	szept.
+month	Oct	okt.
+month	Nov	nov.
+month	Dec	dec.
 	Not checked yet	Még nem történt ellenőrzés
 	Next GitHub check at {time}	Következő GitHub-ellenőrzés: {time}
 	Next check at {time}	Következő ellenőrzés: {time}
@@ -284,6 +295,9 @@ month	Jan	jan.
 
 # Contextual: table column headers
 column	App	Alkalmazás
+column	Installed	Telepített
+column	Latest	Legújabb
+column	Released	Dátum
 
 # Contextual: the filter tab names a group (the status pill says "Installed")
 filter	Installed	Telepítve
@@ -306,13 +320,69 @@ filter	Installed	Telepítve
 
 # Plural forms for Hungarian (one|other). After a number the noun stays singular.
 @plural	{n} app|{n} apps	{n} alkalmazás|{n} alkalmazás
+@plural	{n} min ago|{n} min ago	{n} perce|{n} perce
+@plural	{n} h ago|{n} h ago	{n} órája|{n} órája
+@plural	{n} day ago|{n} days ago	{n} napja|{n} napja
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	{name} nem nyitható meg: {e}
+@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	Nem sikerült elindítani az ArtCraft Launcher ablakát ({backend}): {e}
+@msg	Download cancelled	Letöltés megszakítva
+@msg	{name} updated to {version}	{name} frissítve. Verzió: {version}
+@msg	{name} installed: {version}	{name} telepítve: {version}
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	{name} frissítve. Verzió: {version} (ehhez a kiadáshoz nem adtak meg ellenőrzőösszeget, ezért csak a fájl méretét ellenőriztük)
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	{name} telepítve: {version} (ehhez a kiadáshoz nem adtak meg ellenőrzőösszeget, ezért csak a fájl méretét ellenőriztük)
+@msg	{name} was removed	{name} eltávolítva
+@msg	{name} is running. Quit it, then try again.	{name} fut. Zárd be, majd próbáld újra.
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	{name} a(z) {repo} tárolóból vagy az AUR-ból lett telepítve ({pkg}). Frissítsd ezzel: {cmd} vagy sudo pacman -Syu
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	{name} a(z) {repo} tárolóból vagy az AUR-ból lett telepítve ({pkg}). Frissítsd az AUR-segédeddel (például: yay -S {pkg}) vagy ezzel: sudo pacman -Syu
+@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	{name} az AUR-ból lett telepítve ({pkg}). Frissítsd ezzel: {cmd}
+@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	{name} az AUR-ból lett telepítve ({pkg}). Frissítsd az AUR-segédeddel (például: yay -S {pkg})
 
 # Command IDs for menu items (@id)
 # Format: @id<TAB>command_id<TAB>translation
 @id	app.install	Telepítés
+@id	app.update	Frissítés: {v}
+@id	app.open	Megnyitás
+@id	app.download	Letöltés {os} rendszerre
+@id	app.reveal	Megjelenítés a Finderben
+@id	app.reinstall	Újratelepítés
+@id	app.uninstall	Eltávolítás…
+@id	app.notes	Kiadási információk
+@id	app.website	Webhely
+@id	app.github	GitHub-tároló
+@id	app.releases	Minden kiadás
+@id	launcher.update	Frissítés és újraindítás
+@id	launcher.download	Letöltés
+@id	launcher.notes	Újdonságok
+@id	launcher.dismiss	Elrejtés
+@id	settings.open	Beállítások
+@id	settings.quit	Kilépés az ArtCraft Launcherből
+@id	view.grid	Rács
+@id	view.table	Táblázat
+@id	filter.all	Összes
+@id	filter.installed	Telepítve
+@id	filter.updates	Frissítések
+@id	filter.notinstalled	Nincs telepítve
+@id	sort.suite	Alapértelmezett sorrend
+@id	sort.name	Név
+@id	sort.inspired	Mintául szolgált
+@id	sort.status	Állapot
+@id	sort.installed	Telepített verzió
+@id	sort.latest	Legújabb verzió
+@id	sort.released	Legújabb kiadás
+@id	help.discord	Discord
+@id	help.github	GitHub
+@id	help.website	Webhely
+@id	update.check	Frissítések keresése
+@id	update.check_auto	Frissítések automatikus keresése
+@id	update.notify	Értesítés a telepített alkalmazásokhoz elérhető frissítésekről
+@id	update.prereleases	Előzetes kiadások engedélyezése (béta- és kiadásra jelölt verziók)
+@id	linux.preferred_kind	Új alkalmazások csomagformátuma
+@id	tray.close_to_tray	Az ablak bezárásakor kerüljön a tálcára
+@id	tray.show_on_current_desktop	Ablak megjelenítése az aktuális asztalon
+@id	tray.login_item	ArtCraft Launcher indítása bejelentkezéskor
+@id	appearance.theme	Megjelenés
 
 # Tray (menu bar) menu and tooltip
 	Show ArtCraft Launcher	ArtCraft Launcher megjelenítése
@@ -320,6 +390,7 @@ filter	Installed	Telepítve
 	Visit getartcraft.com	getartcraft.com megnyitása
 	ArtCraft on GitHub	ArtCraft a GitHubon
 	Join the ArtCraft Discord	Csatlakozás az ArtCraft Discord-közösségéhez
+@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · {n} frissítés elérhető|ArtCraft Launcher · {n} frissítés elérhető
 
 	Download size: {size}	Letöltési méret: {size}
 	Install folder	Telepítési mappa
@@ -331,6 +402,14 @@ filter	Installed	Telepítve
 	Custom folders use AppImage on Linux.	Linuxon az egyéni mappákhoz AppImage szükséges.
 	On Linux, custom folders use AppImage format.	Linuxon az egyéni mappákhoz AppImage szükséges.
 	The system manages install locations here.	Itt a rendszer kezeli a telepítési helyeket.
+@msg	couldn't use install folder {path}: {reason}	a(z) {path} telepítési mappa nem használható: {reason}
+@msg	this release has no AppImage for a custom install folder	ez a kiadás nem tartalmaz AppImage-fájlt egyéni telepítési mappához
+@msg	custom install folders aren't supported on this system	ezen a rendszeren nem támogatottak az egyéni telepítési mappák
+@msg	{path} already exists and wasn't installed by ArtCraft Launcher	a(z) {path} már létezik, és nem az ArtCraft Launcher telepítette
+@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	a(z) {path} nem helyezhető a Kukába ({reason}). Távolítsa el a Finderben.
+@msg	Desktop shortcut created for {name}	Asztali parancsikon létrehozva: {name}
+@msg	Couldn't create the desktop shortcut: {e}	Nem sikerült létrehozni az asztali parancsikont: {e}
+@msg	A desktop shortcut named {name} already exists	Már létezik egy {name} nevű asztali parancsikon
 	Apps are placed inside this folder.	Az alkalmazások ebbe a mappába kerülnek.
 	Replace what's there?	Lecseréli, ami ott van?
 	{path} already exists. Installing {name} will overwrite it.	{path} már létezik. A(z) {name} telepítése felülírja.
@@ -343,6 +422,8 @@ filter	Installed	Telepítve
 	Previous app	Előző alkalmazás
 	Show {n} more changes	{n} további változás megjelenítése
 	Last updated: {date}	Utoljára frissítve: {date}
+column	Version	Verzió
+column	Author	Szerző
 	Choose version	Verzió kiválasztása
 	latest {version}	legújabb: {version}
 	{version} (latest release)	{version} (legújabb kiadás)
@@ -355,13 +436,30 @@ filter	Installed	Telepítve
 	Your files may not open in older versions.	Előfordulhat, hogy a régebbi verziók nem tudják megnyitni a fájljaidat.
 	Enable automatic installs in Settings to follow new nightly builds.	Az új éjszakai kiadások követéséhez kapcsold be az automatikus telepítést a beállításokban.
 texturecraft	3D texture painting	3D textúrafestés
+texturecraft	Paint materials on 3D models and export textures.	Fess anyagokat 3D modellekre, és exportáld a textúrákat.
+texturecraft	Materials	Anyagok
+texturecraft	Mesh maps	Hálótérképek
+texturecraft	Bake mesh maps and use smart materials.	Süss ki hálótérképeket, és használj intelligens anyagokat.
+texturecraft	Paint textures on 3D models.	Fess textúrákat 3D modellekre.
 	Hide community apps	Közösségi alkalmazások elrejtése
 materialcraft	Procedural material design	Procedurális anyagtervezés
+materialcraft	Build materials with node graphs.	Készíts anyagokat csomópontgráfokkal.
+materialcraft	Create tileable PBR materials and export texture maps.	Készíts hézagmentesen ismételhető PBR-anyagokat, és exportálj textúratérképeket.
+materialcraft	Node graphs	Csomópontgráfok
+materialcraft	Combine noises, patterns and filters.	Kombinálj zajokat, mintákat és szűrőket.
+materialcraft	Live previews	Élő előnézetek
+materialcraft	Preview materials in 2D and on 3D models.	Tekintsd meg az anyagokat 2D-ben és 3D modelleken.
 	Advanced	Haladó
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Flatpak-csomagok átállítása ArtCraft OCI-ra (kísérleti)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Frissítéskor állítsa át az ArtCraft alkalmazásait, ha elérhető a megfelelő csomag. Egyébként továbbra is önálló csomagokat használjon.
 	The OCI repository is a preview with GPG verification disabled.	Az OCI-tároló előzetes verzió, kikapcsolt GPG-ellenőrzéssel.
 anicraft	2D vector animation	2D vektoros animáció
+anicraft	Vector animation on a timeline you know.	Vektoranimáció egy ismerős idővonalon.
+anicraft	Open-source 2D vector animation, built in pure Rust.	Nyílt forráskódú 2D vektoranimáció, tiszta Rustban írva.
+anicraft	Familiar by design	Ismerős kialakítás
+anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Színpad, eszközök, idővonal, rétegek, kulcsképkockák, Tulajdonságok és Könyvtár a megszokott helyen, hagymabőr funkcióval.
+anicraft	Tweens that ease	Finom mozgásinterpolációk
+anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Klasszikus mozgásinterpolációk nyolc görbe-előbeállítással és egyéni görbékkel, valamint alakos interpolációk.
 	Version pinned to {version}. Click to unlock.	A verzió rögzítve: {version}. Kattintson a feloldáshoz.
 	Unlock version?	Feloldja a verzió zárolását?
 	{app} is pinned to {version}. Follow the latest release instead?	A(z) {app} a(z) {version} verzióra van rögzítve. Inkább a legújabb kiadást kövesse?
@@ -462,12 +560,14 @@ anicraft	2D vector animation	2D vektoros animáció
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	Közlemények
 	No announcements	Nincsenek közlemények
+@plural	Announcements, {n} unread|Announcements, {n} unread	Közlemények, {n} olvasatlan|Közlemények, {n} olvasatlan
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}

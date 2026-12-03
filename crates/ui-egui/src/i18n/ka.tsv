@@ -217,6 +217,17 @@ notecraft	Notes, notebooks and canvas pages	შენიშვნები, ბ�
 
 # Contextual: month abbreviations for date rendering
 month	Jan	იან
+month	Feb	თებ
+month	Mar	მარ
+month	Apr	აპრ
+month	May	მაი
+month	Jun	ივნ
+month	Jul	ივლ
+month	Aug	აგვ
+month	Sep	სექ
+month	Oct	ოქტ
+month	Nov	ნოე
+month	Dec	დეკ
 	Not checked yet	ჯერ არ შემოწმებულა
 	Next GitHub check at {time}	GitHub-ის შემდეგი შემოწმება: {time}
 	Next check at {time}	შემდეგი შემოწმება: {time}
@@ -287,6 +298,9 @@ month	Jan	იან
 
 # Contextual: table column headers
 column	App	აპლიკაცია
+column	Installed	დაინსტალირებული
+column	Latest	უახლესი
+column	Released	გამოშვება
 
 # Contextual: the filter tab names a group (the status pill says "Installed")
 filter	Installed	დაინსტალირებული
@@ -309,13 +323,69 @@ filter	Installed	დაინსტალირებული
 
 # Plural forms for Georgian (one|other; a noun after a numeral stays singular, so both forms match)
 @plural	{n} app|{n} apps	{n} აპლიკაცია|{n} აპლიკაცია
+@plural	{n} min ago|{n} min ago	{n} წუთის წინ|{n} წუთის წინ
+@plural	{n} h ago|{n} h ago	{n} საათის წინ|{n} საათის წინ
+@plural	{n} day ago|{n} days ago	{n} დღის წინ|{n} დღის წინ
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	{name} ვერ გაიხსნა: {e}
+@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	ArtCraft Launcher-ის ფანჯარა ვერ გაეშვა {backend}-ზე: {e}
+@msg	Download cancelled	ჩამოტვირთვა გაუქმდა
+@msg	{name} updated to {version}	{name} განახლდა ვერსიამდე {version}
+@msg	{name} installed: {version}	{name} დაინსტალირდა: {version}
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	{name} განახლდა ვერსიამდე {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა)
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	{name} დაინსტალირდა: {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა)
+@msg	{name} was removed	{name} წაიშალა
+@msg	{name} is running. Quit it, then try again.	{name} გაშვებულია. დახურეთ და კვლავ სცადეთ.
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	{name} დაინსტალირდა {repo} რეპოზიტორიიდან ან AUR-იდან ({pkg}). განაახლეთ ბრძანებით {cmd} ან sudo pacman -Syu
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	{name} დაინსტალირდა {repo} რეპოზიტორიიდან ან AUR-იდან ({pkg}). განაახლეთ AUR-ის დამხმარე პროგრამით (მაგალითად: yay -S {pkg}) ან sudo pacman -Syu
+@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	{name} დაინსტალირდა AUR-იდან ({pkg}). განაახლეთ ბრძანებით {cmd}
+@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	{name} დაინსტალირდა AUR-იდან ({pkg}). განაახლეთ AUR-ის დამხმარე პროგრამით (მაგალითად: yay -S {pkg})
 
 # Command IDs for menu items (@id)
 # Format: @id<TAB>command_id<TAB>translation
 @id	app.install	ინსტალაცია
+@id	app.update	განახლება: {v}
+@id	app.open	გახსნა
+@id	app.download	ჩამოტვირთვა {os}-ისთვის
+@id	app.reveal	Finder-ში ჩვენება
+@id	app.reinstall	ხელახლა ინსტალაცია
+@id	app.uninstall	დეინსტალაცია…
+@id	app.notes	გამოშვების შენიშვნები
+@id	app.website	ვებსაიტი
+@id	app.github	GitHub-ის რეპოზიტორია
+@id	app.releases	ყველა გამოშვება
+@id	launcher.update	განახლება და გადატვირთვა
+@id	launcher.download	ჩამოტვირთვა
+@id	launcher.notes	რა არის ახალი
+@id	launcher.dismiss	უგულებელყოფა
+@id	settings.open	პარამეტრები
+@id	settings.quit	ArtCraft Launcher-იდან გასვლა
+@id	view.grid	ბადე
+@id	view.table	ცხრილი
+@id	filter.all	ყველა
+@id	filter.installed	დაინსტალირებული
+@id	filter.updates	განახლებები
+@id	filter.notinstalled	არ არის დაინსტალირებული
+@id	sort.suite	ნაკრების რიგით
+@id	sort.name	სახელი
+@id	sort.inspired	შთაგონების წყარო
+@id	sort.status	სტატუსი
+@id	sort.installed	დაინსტალირებული ვერსია
+@id	sort.latest	უახლესი ვერსია
+@id	sort.released	უახლესი გამოშვება
+@id	help.discord	Discord
+@id	help.github	GitHub
+@id	help.website	ვებსაიტი
+@id	update.check	განახლებების შემოწმება
+@id	update.check_auto	განახლებების ავტომატური შემოწმება
+@id	update.notify	შეტყობინება, როცა დაინსტალირებულ აპლიკაციას განახლება აქვს
+@id	update.prereleases	წინასწარი ვერსიების ჩართვა (ბეტა-ვერსიები და გამოშვების კანდიდატები)
+@id	linux.preferred_kind	ახალი აპლიკაციების ინსტალაციის ფორმატი
+@id	tray.close_to_tray	ფანჯრის დახურვის შემდეგ მუშაობის გაგრძელება შეტყობინებების არეში
+@id	tray.show_on_current_desktop	ფანჯრის ჩვენება მიმდინარე სამუშაო მაგიდაზე
+@id	tray.login_item	ArtCraft Launcher-ის გაშვება სისტემაში შესვლისას
+@id	appearance.theme	იერსახე
 
 # Tray (menu bar) menu and tooltip
 	Show ArtCraft Launcher	ArtCraft Launcher-ის ჩვენება
@@ -323,6 +393,7 @@ filter	Installed	დაინსტალირებული
 	Visit getartcraft.com	getartcraft.com-ის გახსნა
 	ArtCraft on GitHub	ArtCraft GitHub-ზე
 	Join the ArtCraft Discord	შემოუერთდით ArtCraft-ის Discord-ს
+@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · ხელმისაწვდომია {n} განახლება|ArtCraft Launcher · ხელმისაწვდომია {n} განახლება
 	Install folder	ინსტალაციის საქაღალდე
 	Default install folder	ნაგულისხმევი ინსტალაციის საქაღალდე
 	System default	სისტემის ნაგულისხმევი
@@ -332,6 +403,14 @@ filter	Installed	დაინსტალირებული
 	Custom folders use AppImage on Linux.	Linux-ზე არჩეულ საქაღალდეში ინსტალაცია AppImage-ით ხდება.
 	On Linux, custom folders use AppImage format.	Linux-ზე არჩეულ საქაღალდეში ინსტალაცია AppImage ფორმატით ხდება.
 	The system manages install locations here.	აქ ინსტალაციის ადგილს სისტემა მართავს.
+@msg	couldn't use install folder {path}: {reason}	ინსტალაციის საქაღალდის ({path}) გამოყენება ვერ მოხერხდა: {reason}
+@msg	this release has no AppImage for a custom install folder	ამ გამოშვებას არჩეული ინსტალაციის საქაღალდისთვის AppImage არ აქვს
+@msg	custom install folders aren't supported on this system	ამ სისტემაზე ინსტალაციის საქაღალდის არჩევა არ არის მხარდაჭერილი
+@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} უკვე არსებობს და ის ArtCraft Launcher-ს არ დაუინსტალირებია
+@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	{path} ნაგავში ვერ გადავიდა ({reason}). წაშალეთ ის Finder-ში.
+@msg	Desktop shortcut created for {name}	{name}-ის სამუშაო მაგიდის მალსახმობი შეიქმნა
+@msg	Couldn't create the desktop shortcut: {e}	სამუშაო მაგიდის მალსახმობის შექმნა ვერ მოხერხდა: {e}
+@msg	A desktop shortcut named {name} already exists	სამუშაო მაგიდის მალსახმობი სახელით {name} უკვე არსებობს
 	Apps are placed inside this folder.	აპლიკაციები ამ საქაღალდეში განთავსდება.
 	Replace what's there?	ჩანაცვლდეს არსებული?
 	{path} already exists. Installing {name} will overwrite it.	{path} უკვე არსებობს. {name}-ის ინსტალაცია მას გადააწერს.
@@ -344,6 +423,8 @@ filter	Installed	დაინსტალირებული
 	Previous app	წინა აპლიკაცია
 	Show {n} more changes	კიდევ {n} ცვლილების ჩვენება
 	Last updated: {date}	ბოლო განახლება: {date}
+column	Version	ვერსია
+column	Author	ავტორი
 	Choose version	ვერსიის არჩევა
 	latest {version}	უახლესი {version}
 	{version} (latest release)	{version} (უახლესი გამოშვება)
@@ -356,10 +437,27 @@ filter	Installed	დაინსტალირებული
 	Your files may not open in older versions.	თქვენი ფაილები შეიძლება ძველ ვერსიებში არ გაიხსნას.
 	Enable automatic installs in Settings to follow new nightly builds.	ახალი ღამის ვერსიების მისაღებად პარამეტრებში ჩართეთ ავტომატური ინსტალაცია.
 texturecraft	3D texture painting	3D ტექსტურების ხატვა
+texturecraft	Paint materials on 3D models and export textures.	3D მოდელებზე მასალებით ხატვა და ტექსტურების ექსპორტი.
+texturecraft	Materials	მასალები
+texturecraft	Mesh maps	ბადის რუკები
+texturecraft	Bake mesh maps and use smart materials.	ბადის რუკების გამოცხობა და ჭკვიანი მასალების გამოყენება.
+texturecraft	Paint textures on 3D models.	3D მოდელებზე ტექსტურების ხატვა.
 	Hide community apps	საზოგადოების აპლიკაციების დამალვა
 materialcraft	Procedural material design	პროცედურული მასალების დიზაინი
+materialcraft	Build materials with node graphs.	მასალების აწყობა კვანძების გრაფებით.
+materialcraft	Create tileable PBR materials and export texture maps.	უნაკერო PBR მასალების შექმნა და ტექსტურების რუკების ექსპორტი.
+materialcraft	Node graphs	კვანძების გრაფები
+materialcraft	Combine noises, patterns and filters.	ხმაურების, პატერნებისა და ფილტრების კომბინირება.
+materialcraft	Live previews	ცოცხალი წინასწარი ნახვა
+materialcraft	Preview materials in 2D and on 3D models.	მასალების წინასწარი ნახვა 2D-ში და 3D მოდელებზე.
 	Download size: {size}	ჩამოტვირთვის ზომა: {size}
 anicraft	2D vector animation	2D ვექტორული ანიმაცია
+anicraft	Vector animation on a timeline you know.	ვექტორული ანიმაცია ნაცნობ ქრონოლოგიაზე.
+anicraft	Open-source 2D vector animation, built in pure Rust.	ღია კოდის 2D ვექტორული ანიმაცია, შექმნილი სუფთა Rust-ში.
+anicraft	Familiar by design	ნაცნობი დიზაინი
+anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	სცენა, ხელსაწყოები, დროის ხაზი, ფენები, საკვანძო კადრები, თვისებები და ბიბლიოთეკა იქ, სადაც ანიმატორები ელიან.
+anicraft	Tweens that ease	გლუვი ანიმაცია
+anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	კლასიკური ანიმაციური გადასვლები რვა წინასწარ დაყენებული პარამეტრით და ფორმის გარდაქმნით.
 	Version pinned to {version}. Click to unlock.	ვერსია ფიქსირებულია {version}-ზე. განსაბლოკად დააწკაპუნეთ.
 	Unlock version?	განიბლოკოს ვერსია?
 	{app} is pinned to {version}. Follow the latest release instead?	{app} ფიქსირებულია {version} ვერსიაზე. სანაცვლოდ გამოიყენოთ უახლესი გამოშვება?
@@ -461,12 +559,14 @@ anicraft	2D vector animation	2D ვექტორული ანიმაც�
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	განცხადებები
 	No announcements	განცხადებები არ არის
+@plural	Announcements, {n} unread|Announcements, {n} unread	განცხადებები, {n} წაუკითხავი|განცხადებები, {n} წაუკითხავი
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}

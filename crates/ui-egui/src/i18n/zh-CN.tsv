@@ -114,6 +114,17 @@
 	yesterday	昨天
 	{month} {day}, {year}	{year}年{month}{day}日
 month	Jan	1月
+month	Feb	2月
+month	Mar	3月
+month	Apr	4月
+month	May	5月
+month	Jun	6月
+month	Jul	7月
+month	Aug	8月
+month	Sep	9月
+month	Oct	10月
+month	Nov	11月
+month	Dec	12月
 	Not checked yet	尚未检查
 	Next GitHub check at {time}	下次检查 GitHub：{time}
 	Next check at {time}	下次检查：{time}
@@ -178,10 +189,55 @@ month	Jan	1月
 	When on, opening the launcher from the menu bar brings its window to the desktop you're on. When off, macOS switches you to the desktop the window was on.	开启后，从菜单栏打开启动器时，窗口会显示在当前桌面。关闭后，macOS 会切换到窗口原来所在的桌面。
 	Couldn't change the login item: {e}	无法更改登录启动项：{e}
 column	App	应用
+column	Installed	已安装版本
+column	Latest	最新版本
+column	Released	发布日期
 filter	Installed	已安装
 	{name} details	{name} 详情
 @plural	{n} min ago|{n} min ago	{n} 分钟前
+@plural	{n} h ago|{n} h ago	{n} 小时前
+@plural	{n} day ago|{n} days ago	{n} 天前
 @id	app.install	安装
+@id	app.update	更新至 {v}
+@id	app.open	打开
+@id	app.download	下载 {os} 版
+@id	app.reveal	在访达中显示
+@id	app.reinstall	重新安装
+@id	app.uninstall	卸载…
+@id	app.notes	更新说明
+@id	app.website	网站
+@id	app.github	GitHub 仓库
+@id	app.releases	所有版本
+@id	launcher.update	更新并重启
+@id	launcher.download	下载
+@id	launcher.notes	更新内容
+@id	launcher.dismiss	忽略
+@id	settings.open	设置
+@id	settings.quit	退出 ArtCraft Launcher
+@id	view.grid	网格
+@id	view.table	表格
+@id	filter.all	全部
+@id	filter.installed	已安装
+@id	filter.updates	更新
+@id	filter.notinstalled	未安装
+@id	sort.suite	默认顺序
+@id	sort.name	名称
+@id	sort.status	状态
+@id	sort.installed	已安装版本
+@id	sort.latest	最新版本
+@id	sort.released	发布日期
+@id	help.discord	Discord
+@id	help.github	GitHub
+@id	help.website	网站
+@id	update.check	检查更新
+@id	update.check_auto	自动检查更新
+@id	update.notify	已安装应用有更新时通知我
+@id	update.prereleases	包含预发布版本（测试版和候选版）
+@id	linux.preferred_kind	新应用安装格式
+@id	tray.close_to_tray	关闭窗口后继续在系统托盘中运行
+@id	tray.show_on_current_desktop	在当前桌面显示窗口
+@id	tray.login_item	登录时启动 ArtCraft Launcher
+@id	appearance.theme	外观
 	Update	更新
 	New	新
 	Classic	经典
@@ -196,6 +252,8 @@ filter	Installed	已安装
 	Visit getartcraft.com	访问 getartcraft.com
 	ArtCraft on GitHub	ArtCraft 的 GitHub 主页
 	Join the ArtCraft Discord	加入 ArtCraft Discord 社区
+@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · 有 {n} 个可用更新
+@plural	{n} app|{n} apps	{n} 个应用
 artcraft	AI image and video creation	AI 图像与视频创作
 photocraft	Image editing	图像编辑
 vectorcraft	Vector illustration	矢量插画
@@ -288,8 +346,20 @@ figcraft	Interface design and prototyping	界面设计与原型制作
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	无法打开 {name}：{e}
+@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	无法在 {backend} 上启动 ArtCraft Launcher 的窗口：{e}
+@msg	Download cancelled	下载已取消
+@msg	{name} updated to {version}	{name} 已更新至 {version}
+@msg	{name} installed: {version}	{name} 已安装：{version}
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked)	{name} 已更新至 {version}（此版本未发布校验和，因此只检查了文件大小）
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked)	{name} 已安装：{version}（此版本未发布校验和，因此只检查了文件大小）
+@msg	{name} was removed	{name} 已卸载
+@msg	{name} is running. Quit it, then try again.	{name} 正在运行。请先退出，然后重试。
 
 	Download size: {size}	下载大小：{size}
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with {cmd} or sudo pacman -Syu	{name} 是从 {repo} 软件仓库或 AUR 安装的（{pkg}）。请使用 {cmd} 或 sudo pacman -Syu 更新。
+@msg	{name} was installed from the {repo} repository or the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg}) or sudo pacman -Syu	{name} 是从 {repo} 软件仓库或 AUR 安装的（{pkg}）。请使用您的 AUR 助手（例如：yay -S {pkg}）或 sudo pacman -Syu 更新。
+@msg	{name} was installed from the AUR ({pkg}). Update it with {cmd}	{name} 是从 AUR 安装的（{pkg}）。请使用 {cmd} 更新。
+@msg	{name} was installed from the AUR ({pkg}). Update it with your AUR helper (for example: yay -S {pkg})	{name} 是从 AUR 安装的（{pkg}）。请使用您的 AUR 助手（例如：yay -S {pkg}）更新。
 	Install folder	安装文件夹
 	Default install folder	默认安装文件夹
 	System default	系统默认
@@ -299,6 +369,14 @@ figcraft	Interface design and prototyping	界面设计与原型制作
 	Custom folders use AppImage on Linux.	在 Linux 上，自定义文件夹使用 AppImage。
 	On Linux, custom folders use AppImage format.	在 Linux 上，自定义文件夹使用 AppImage。
 	The system manages install locations here.	此环境中的安装位置由系统管理。
+@msg	couldn't use install folder {path}: {reason}	无法使用安装文件夹 {path}：{reason}
+@msg	this release has no AppImage for a custom install folder	此版本没有可用于自定义安装文件夹的 AppImage
+@msg	custom install folders aren't supported on this system	此系统不支持自定义安装文件夹
+@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} 已存在，且并非由 ArtCraft Launcher 安装
+@msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	无法将 {path} 移到废纸篓（{reason}）。请在 Finder 中移除。
+@msg	Desktop shortcut created for {name}	已为 {name} 创建桌面快捷方式
+@msg	Couldn't create the desktop shortcut: {e}	无法创建桌面快捷方式：{e}
+@msg	A desktop shortcut named {name} already exists	名为 {name} 的桌面快捷方式已存在
 	Apps are placed inside this folder.	应用会放置在此文件夹内。
 	Replace what's there?	替换现有内容？
 	{path} already exists. Installing {name} will overwrite it.	{path} 已存在。安装 {name} 将覆盖它。
@@ -311,6 +389,8 @@ figcraft	Interface design and prototyping	界面设计与原型制作
 	Previous app	上一个应用
 	Show {n} more changes	显示另外 {n} 项更改
 	Last updated: {date}	最后更新：{date}
+column	Author	作者
+column	Version	版本
 	Choose version	选择版本
 	latest {version}	最新 {version}
 	{version} (latest release)	{version}（最新发布）
@@ -323,13 +403,30 @@ figcraft	Interface design and prototyping	界面设计与原型制作
 	Your files may not open in older versions.	旧版可能无法打开你的文件。
 	Enable automatic installs in Settings to follow new nightly builds.	在设置中启用自动安装，即可跟进新的每日构建版。
 texturecraft	3D texture painting	3D 纹理绘制
+texturecraft	Paint materials on 3D models and export textures.	在 3D 模型上绘制材质并导出纹理。
+texturecraft	Materials	材质
+texturecraft	Mesh maps	网格贴图
+texturecraft	Bake mesh maps and use smart materials.	烘焙网格贴图并使用智能材质。
+texturecraft	Paint textures on 3D models.	在 3D 模型上绘制纹理。
 	Hide community apps	隐藏社区应用
 materialcraft	Procedural material design	程序化材质设计
+materialcraft	Build materials with node graphs.	使用节点图构建材质。
+materialcraft	Create tileable PBR materials and export texture maps.	创建可无缝平铺的 PBR 材质并导出纹理贴图。
+materialcraft	Node graphs	节点图
+materialcraft	Combine noises, patterns and filters.	组合噪声、图案和滤镜。
+materialcraft	Live previews	实时预览
+materialcraft	Preview materials in 2D and on 3D models.	在二维视图和三维模型上预览材质。
 	Advanced	高级
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	将 Flatpak 软件包迁移到 ArtCraft OCI（实验性）
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	更新时，如果有对应的软件包，则迁移 ArtCraft 官方应用；否则继续使用独立软件包。
 	The OCI repository is a preview with GPG verification disabled.	OCI 仓库目前处于预览阶段，GPG 验证已禁用。
 anicraft	2D vector animation	二维矢量动画
+anicraft	Vector animation on a timeline you know.	在你熟悉的时间线上制作矢量动画。
+anicraft	Open-source 2D vector animation, built in pure Rust.	纯 Rust 构建的开源二维矢量动画。
+anicraft	Familiar by design	布局熟悉自然
+anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	舞台、工具、时间线、图层、关键帧、“属性”和“库”均位于动画师熟悉的直观位置，并配有洋葱皮功能。
+anicraft	Tweens that ease	流畅补间缓动
+anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	经典补间具备八种缓动预设与自定义曲线，外加将一种矢量轮廓变换为另一种的形状补间。
 	Version pinned to {version}. Click to unlock.	版本已固定为 {version}。点击解锁。
 	Unlock version?	解锁版本？
 	{app} is pinned to {version}. Follow the latest release instead?	{app} 已固定为 {version}。是否改为跟随最新版本？
@@ -430,12 +527,14 @@ anicraft	2D vector animation	二维矢量动画
 	Retry available in {minutes} min	Retry available in {minutes} min
 	Announcements	公告
 	No announcements	暂无公告
+@plural	Announcements, {n} unread|Announcements, {n} unread	公告，{n} 条未读
 # Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
 	Go back to {version}?	Go back to {version}?
 	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
 	Go back	Go back
 	{app} {version} isn't published any more, so it couldn't be put back if going back fails.	{app} {version} isn't published any more, so it couldn't be put back if going back fails.
 	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
 
 # Developer Builds card and operation feedback
 	Available · {date}	Available · {date}
