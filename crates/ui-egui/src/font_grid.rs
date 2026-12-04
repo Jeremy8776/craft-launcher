@@ -199,7 +199,7 @@ fn font_sort_row(ui: &mut Ui, sort: &mut FontOrder) {
         }
         let selected = *sort == order;
         let (fill, ink) = if selected {
-            (tokens.selected_tab, tokens.ink)
+            (tokens.segment_selected, tokens.ink)
         } else if response.hovered() {
             (tokens.hover, tokens.ink)
         } else {

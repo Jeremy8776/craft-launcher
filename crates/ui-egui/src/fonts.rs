@@ -297,12 +297,14 @@ impl FontsTab {
     /// Draws the page into `ui`.
     pub(crate) fn ui(&mut self, ui: &mut egui::Ui, host: &craft_host::Host, settings: &mut FontSettings, language: &str) {
         self.watch_catalog(ui.ctx());
-        if ui.ctx().content_rect().width() >= 1200.0 {
+        {
             if !self.grid.full_library {
                 self.grid.show(ui, &self.catalog, &self.installer, settings);
                 return;
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.grid.view_switch(ui));
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.grid.view_switch(ui));
+            });
             if !self.grid.full_library {
                 ui.ctx().request_repaint();
                 return;

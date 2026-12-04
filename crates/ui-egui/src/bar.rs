@@ -1,7 +1,7 @@
-//! Controls for the toolbar row: the grid/table switch drawn as two icons, and the refresh button.
+//! Toolbar controls: the refresh button.
 //!
-//! Invariants: every colour comes from [`Tokens`]; the icons are drawn with the painter, so no
-//! font or image has to carry them; nothing here owns state, the caller passes the value in.
+//! Invariants: every colour comes from [`Tokens`]; nothing here owns state, the caller passes the
+//! value in.
 
 use egui::{CornerRadius, Rect, Sense, Ui, vec2};
 
@@ -65,23 +65,18 @@ pub fn view_toggle(ui: &mut Ui, view: &mut ViewMode, tips: [&str; 2]) {
 /// a spinner and ignores clicks. In a disabled `ui` it reports itself disabled too.
 pub fn refresh_button(ui: &mut Ui, tip: &str, busy: bool) -> egui::Response {
     let t = Tokens::get(ui.ctx());
-    let wide = crate::views::wide_header(ui.ctx());
-    let size = if wide { 36.0 } else { theme::CONTROL_H };
+    let size = 36.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), if busy { Sense::hover() } else { Sense::click() });
     let hovered = resp.hovered() && !busy;
     let p = ui.painter();
-    if wide || hovered {
-        p.rect_filled(rect, CornerRadius::ZERO, if hovered { t.hover } else { t.control });
-    }
+    p.rect_filled(rect, CornerRadius::ZERO, if hovered { t.hover } else { t.control });
     p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
     if busy {
         egui::Spinner::new().size(16.0).color(t.muted).paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
-    } else {
-        if let Some(icon) = crate::icons::glyph("refresh-cw") {
-            egui::Image::new(icon)
-                .tint(if hovered { t.ink_strong } else { t.muted })
-                .paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
-        }
+    } else if let Some(icon) = crate::icons::glyph("refresh-cw") {
+        egui::Image::new(icon)
+            .tint(if hovered { t.ink_strong } else { t.muted })
+            .paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
     }
     crate::widgets::paint_focus(ui, &resp, &t);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !busy && ui.is_enabled(), tip));

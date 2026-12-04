@@ -561,7 +561,9 @@ impl LauncherUi {
         // moves between apps, so the arrows stay on narrower cards.
         let around = if crate::details_wide::mockup_layout(ui.ctx()) { (None, None) } else { around };
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::glyph_button(ui, Glyph::Close, tl!("Close (Esc)")).clicked() {
+            let close = widgets::glyph_button(ui, Glyph::Close, tl!("Close (Esc)"));
+            ui.ctx().data_mut(|d| d.insert_temp(Id::unique("details-hero-close"), close.id));
+            if close.clicked() {
                 self.detail = None;
                 self.detail_catalog_navigation = false;
             }

@@ -91,6 +91,9 @@ impl LauncherUi {
         let rect = Rect::from_min_size(fold.area.min, vec2(fold.area.width(), fold.height));
         ui.painter().rect_filled(rect, egui::CornerRadius::ZERO, t.surface);
         let clip = ui.clip_rect().intersect(rect);
+        let focused = ui.memory(|m| m.focused());
+        let hero_close = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique("details-hero-close")));
+        let bar_close = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique("details-bar-close")));
         if fold.progress < 1.0 {
             // The hero lifts out of the top as the header shortens, and fades as the bar comes in.
             let lifted = Rect::from_min_size(rect.min - vec2(0.0, fold.full - fold.height), vec2(rect.width(), fold.full));
@@ -115,6 +118,18 @@ impl LauncherUi {
             } else {
                 self.compact_bar(&mut bar, entry, around, t);
             }
+        }
+        let destination = if fold.progress >= 1.0 && focused.is_some() && focused == hero_close {
+            Some("details-bar-close")
+        } else if fold.progress <= 0.0 && focused.is_some() && focused == bar_close {
+            Some("details-hero-close")
+        } else {
+            None
+        };
+        if let Some(key) = destination
+            && let Some(id) = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique(key)))
+        {
+            ui.memory_mut(|m| m.request_focus(id));
         }
         ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, t.hairline());
     }
@@ -154,7 +169,9 @@ impl LauncherUi {
         widgets::wordmark(&mut left, entry.app, 18.0);
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
         right.spacing_mut().item_spacing.x = 10.0;
-        if widgets::glyph_button(&mut right, widgets::Glyph::Close, tl!("Close (Esc)")).clicked() {
+        let close = widgets::glyph_button(&mut right, widgets::Glyph::Close, tl!("Close (Esc)"));
+        ui.ctx().data_mut(|d| d.insert_temp(Id::unique("details-bar-close"), close.id));
+        if close.clicked() {
             self.detail = None;
             self.detail_catalog_navigation = false;
         }
