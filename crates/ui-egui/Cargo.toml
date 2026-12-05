@@ -10,7 +10,11 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+live-ui-hotpatch = ["dep:subsecond"]
+
 [dependencies]
+subsecond = { version = "=0.7.10", optional = true }
 artcraft-launcher-core = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true, features = ["image", "svg"] }

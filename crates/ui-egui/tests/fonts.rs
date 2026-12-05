@@ -21,7 +21,7 @@ use craft_font_manager::store::{FakeStore, PreviewStore};
 use craft_font_manager::{Catalog, FontEnv, Options};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::{By, Queryable};
+use egui_kittest::kittest::{By, NodeT, Queryable};
 
 struct Quiet;
 
@@ -154,11 +154,6 @@ fn fonts_page(h: &mut Harness<'_, Option<LauncherUi>>) {
     assert_eq!(h.state().as_ref().map(LauncherUi::page), Some(Page::Fonts));
 }
 
-fn fonts_table(h: &mut Harness<'_, Option<LauncherUi>>) {
-    fonts_page(h);
-    click(h, "Show fonts as a table");
-}
-
 fn open_font_settings(h: &mut Harness<'_, Option<LauncherUi>>) {
     click(h, "Settings");
     // Two "Fonts" buttons exist: the top-bar page tab and the Settings sidebar category.
@@ -170,14 +165,17 @@ fn open_font_settings(h: &mut Harness<'_, Option<LauncherUi>>) {
     settle(h);
 }
 
-fn results(h: &Harness<'_, Option<LauncherUi>>) -> Vec<String> {
-    h.state().as_ref().and_then(|l| l.fonts_panel()).map(|p| p.results()).unwrap_or_default()
+/// The number of families the Fonts page says it lists ("1,842 fonts").
+fn font_count(h: &Harness<'_, Option<LauncherUi>>) -> usize {
+    h.query_all(By::new().predicate(|n| n.label().or(n.value()).is_some_and(|l| l.ends_with(" fonts"))))
+        .filter_map(|n| n.accesskit_node().label().or(n.accesskit_node().value()).map(|l| l.chars().filter(char::is_ascii_digit).collect::<String>()))
+        .find_map(|digits| digits.parse().ok())
+        .unwrap_or_else(|| panic!("no font count on the page"))
 }
 
 #[test]
 fn the_page_toggle_switches_between_apps_and_fonts() {
     let (mut h, _) = launcher("page-toggle", "en");
-    h.set_size(egui::vec2(1440.0, 900.0));
     assert_eq!(h.state().as_ref().map(LauncherUi::page), Some(Page::Apps));
     assert!(h.state().as_ref().and_then(|l| l.fonts_panel()).is_none(), "the panel is built when the page first shows");
     assert!(h.query_by_label("View").is_some());
@@ -186,23 +184,59 @@ fn the_page_toggle_switches_between_apps_and_fonts() {
     assert!(h.query_by_label("View").is_none());
     assert!(h.query_by_label("Check for updates").is_none());
     assert!(h.query_by_label("All fonts").is_some());
-    // Switching to Table opens the full library panel.
-    click(&mut h, "Show fonts as a table");
-    // The page starts on sans-serif families in the system language: choosing all categories adds families.
-    let category = h.get_by_label("All categories").rect();
-    assert!(h.ctx.content_rect().contains_rect(category), "category must remain on screen: {category:?} in {:?}", h.ctx.content_rect());
-    let filtered = results(&h).len();
-    assert!(filtered > 100);
-    click(&mut h, "All categories");
-    assert!(results(&h).len() > filtered, "{} vs {filtered}", results(&h).len());
-    search(&mut h, "noto sans jp");
-    assert_eq!(results(&h), ["Noto Sans JP"]);
+    // List draws the same families as one framed table, without building Craft Font Manager's panel.
+    assert!(h.query_by_label("Styles & source").is_none(), "the grid has no column headings");
+    click(&mut h, "List");
+    for heading in ["Font", "Styles & source", "Status"] {
+        assert!(h.query_by_label(heading).is_some(), "the list has a {heading} column");
+    }
+    assert!(h.query_all_by_label("Install").next().is_some(), "rows offer Install");
+    assert!(h.state().as_ref().and_then(|l| l.fonts_panel()).is_none(), "the page never builds the panel");
+    click(&mut h, "Grid");
+    assert!(h.query_by_label("Styles & source").is_none());
 
     h.get_by_role_and_label(Role::Button, "Apps").click();
     settle(&mut h);
     assert_eq!(h.state().as_ref().map(LauncherUi::page), Some(Page::Apps));
     assert!(h.query_by_label("View").is_some());
     assert!(h.query_by_label("Check for updates").is_some());
+}
+
+#[test]
+fn preview_settings_are_shared_between_grid_and_list() {
+    let (mut h, _) = launcher("preview-size-switch", "en");
+    h.set_size(egui::vec2(1348.0, 844.0));
+    fonts_page(&mut h);
+    let fonts = |h: &Harness<'_, Option<LauncherUi>>| h.state().as_ref().unwrap().settings.fonts.clone();
+    let initial = fonts(&h).size;
+    let row = |h: &Harness<'_, Option<LauncherUi>>| {
+        let mut tops: Vec<f32> = h.query_all_by_label("Install").map(|n| n.rect().top()).collect();
+        tops.sort_by(f32::total_cmp);
+        tops.windows(2).map(|pair| pair[1] - pair[0]).find(|gap| *gap > 1.0).unwrap_or_else(|| panic!("fewer than two rows"))
+    };
+
+    click(&mut h, "List");
+    let before = row(&h);
+    h.get_by_role_and_label(Role::Slider, "Size").focus();
+    settle(&mut h);
+    for _ in 0..12 {
+        h.key_press(egui::Key::ArrowRight);
+        settle(&mut h);
+    }
+    let larger = fonts(&h).size;
+    assert!(larger > initial, "the list's slider changes the preview size");
+    assert!(row(&h) > before, "rows grow with the specimen so it is never cut");
+    click(&mut h, "Grid");
+    assert_eq!(fonts(&h).size, larger, "the grid keeps the list's size");
+    h.get_by_label(&format!("{larger} pt"));
+
+    h.get_by_role_and_label(Role::TextInput, "Preview").focus();
+    settle(&mut h);
+    h.get_by_role_and_label(Role::TextInput, "Preview").type_text("Custom specimen");
+    settle(&mut h);
+    click(&mut h, "List");
+    assert_eq!(fonts(&h).sample, "Custom specimen", "the list keeps the grid's sample");
+    assert!(h.query_all_by_label("Custom specimen").next().is_some(), "rows draw the custom sample");
 }
 
 #[test]
@@ -222,13 +256,14 @@ fn font_downloads_are_switched_in_settings() {
 fn sources_are_added_in_settings() {
     let (mut h, store) = launcher("sources", "en");
     craft_font_manager::store::Installer::allow_downloads(&*store, true).unwrap();
-    fonts_table(&mut h);
-    let before = results(&h).len();
+    fonts_page(&mut h);
+    click(&mut h, "List");
+    let before = font_count(&h);
     open_font_settings(&mut h);
     add_source(&mut h);
     assert!(h.query_all_by_label("Not curated").next().is_some());
     click(&mut h, "Done");
-    assert_eq!(results(&h).len(), before + 1);
+    assert_eq!(font_count(&h), before + 1, "the page lists the new source's family without a restart");
 }
 
 #[test]

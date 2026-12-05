@@ -9,3 +9,6 @@ builds/
 /temp
 /craft-fonts
 result
+
+# Private development sessions, compiler caches and frame captures.
+.local/

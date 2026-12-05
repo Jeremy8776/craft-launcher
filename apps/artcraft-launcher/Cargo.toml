@@ -13,10 +13,17 @@ publish = false
 workspace = true
 
 [features]
+live-ui-hotpatch = ["dep:dunce", "dep:subsecond", "dep:rust-ui-live-core", "dep:craft-ui", "dep:craft-window", "dep:dioxus-devtools", "artcraft-launcher-ui-egui/live-ui-hotpatch"]
 # Development only: install from `cargo xtask local serve` (see the README).
 local-mirror = ["artcraft-launcher-native/local-mirror"]
 
 [dependencies]
+dunce = { version = "1", optional = true }
+rust-ui-live-core = { path = "E:/RLiveUI/crates/core", optional = true }
+dioxus-devtools = { version = "=0.7.10", optional = true }
+subsecond = { version = "=0.7.10", optional = true }
+craft-ui = { workspace = true, optional = true }
+craft-window = { workspace = true, optional = true }
 jiff.workspace = true
 artcraft-launcher-core = { workspace = true }
 artcraft-launcher-ui-egui = { workspace = true }

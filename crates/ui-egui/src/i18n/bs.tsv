@@ -271,6 +271,7 @@ filter	Installed	Instalirano
 	Pictures couldn't be loaded. Reopen this page to try again.	Slike nije moguće učitati. Ponovo otvorite ovu stranicu da pokušate opet.
 	{name} details	Detalji: {name}
 @plural	{n} app|{n} apps	{n} aplikacija|{n} aplikacije|{n} aplikacija
+@plural	{count} download|{count} downloads	{count} preuzimanje|{count} preuzimanja|{count} preuzimanja
 @plural	{n} min ago|{n} min ago	prije {n} min|prije {n} min|prije {n} min
 @plural	{n} h ago|{n} h ago	prije {n} h|prije {n} h|prije {n} h
 @plural	{n} day ago|{n} days ago	prije {n} dan|prije {n} dana|prije {n} dana
@@ -594,6 +595,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	General	Opće
 	Storage	Pohrana
 	Overview	Pregled
+	Gallery	Galerija
 	Manage	Upravljanje
 	Discover	Istraži
 	View	Prikaz
@@ -664,6 +666,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	{count} extensions	{count} extensions
 	By {name}	Od {name}
 	Current Version	Instalirana verzija
+	Available Version	Available Version
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
@@ -682,3 +685,13 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Postavke noćnih verzija
 	Build {id}	Verzija {id}
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options

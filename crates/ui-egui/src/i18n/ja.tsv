@@ -322,6 +322,7 @@ filter	Installed	インストール済み
 
 # Plural forms for Japanese (one form: Japanese nouns don't inflect for number)
 @plural	{n} app|{n} apps	{n} 個のアプリ
+@plural	{count} download|{count} downloads	{count} ダウンロード
 @plural	{n} min ago|{n} min ago	{n} 分前
 @plural	{n} h ago|{n} h ago	{n} 時間前
 @plural	{n} day ago|{n} days ago	{n} 日前
@@ -623,6 +624,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	ビニール・ステンシル�
 	General	一般
 	Storage	ストレージ
 	Overview	概要
+	Gallery	ギャラリー
 	Manage	管理
 	Discover	見つける
 	View	表示
@@ -693,6 +695,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	ビニール・ステンシル�
 	{count} extensions	{count} extensions
 	By {name}	{name} 提供
 	Current Version	インストール済みバージョン
+	Available Version	Available Version
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
@@ -711,3 +714,13 @@ stencilcraft	Vinyl, stencil and laser cut studio	ビニール・ステンシル�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	ナイトリービルドの設定
 	Build {id}	ビルド {id}
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options

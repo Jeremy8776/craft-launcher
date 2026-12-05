@@ -8,6 +8,8 @@
 mod custom_icons;
 #[cfg(target_os = "macos")]
 mod hiding;
+#[cfg(feature = "live-ui-hotpatch")]
+mod live_ui;
 mod logging;
 mod mock;
 mod motion;
@@ -44,6 +46,15 @@ const STARTUP_TASKBAR_RESERVE: f32 = 48.0;
 type Wake = Arc<OnceLock<Box<dyn Fn() + Send + Sync>>>;
 
 fn main() -> ExitCode {
+    #[cfg(feature = "live-ui-hotpatch")]
+    match live_ui::bootstrap() {
+        Ok(true) => return ExitCode::SUCCESS,
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("source hot-patching startup failed: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
     // First, so the panic report and every start-up warning are recorded (`logging`).
     let logs = logging::install();
     logging::install_panic_hook();
@@ -197,7 +208,10 @@ fn main() -> ExitCode {
                     native_options(hidden, attempt),
                     Box::new(move |cc| {
                         launcher.open(cc, &waker)?;
-                        Ok(Box::new(Shell::new(cc, launcher, hidden)))
+                        let shell = Shell::new(cc, launcher, hidden);
+                        #[cfg(feature = "live-ui-hotpatch")]
+                        let shell = shell.with_live(live_ui::LiveSession::start(&cc.egui_ctx)?);
+                        Ok(Box::new(shell))
                     }),
                 )
             };
@@ -957,6 +971,11 @@ impl Launcher {
         if let Some(settings) = settings {
             self.restore_saved_settings(settings);
         }
+        #[cfg(feature = "live-ui-hotpatch")]
+        {
+            self.ui.settings.auto_update = false;
+            self.ui.settings.close_to_tray = false;
+        }
         self.waker = Some(waker.clone());
         let (wake, on_quit) = (waker.clone(), waker.clone());
         match tray::Tray::new(move || wake.wake(), move || on_quit.quit_from_tray()) {
@@ -1105,6 +1124,8 @@ fn clamp_window_to_monitor(current: egui::Vec2, monitor: egui::Vec2) -> Option<e
 /// One window onto the launcher.
 struct Shell<'a> {
     launcher: &'a mut Launcher,
+    #[cfg(feature = "live-ui-hotpatch")]
+    live: Option<live_ui::LiveSession>,
     window_hides: bool,
     /// Whether the shell considers its window shown or put away. On macOS, `logic` notices when
     /// the Dock, Finder, or ⌘Tab externally unhides the app and updates this state for tray toggles.
@@ -1148,6 +1169,8 @@ impl<'a> Shell<'a> {
             #[cfg(target_os = "macos")]
             applied_tray_visibility: None,
             applied_follow: None,
+            #[cfg(feature = "live-ui-hotpatch")]
+            live: None,
         };
         #[cfg(target_os = "macos")]
         shell.sync_tray_visibility();
@@ -1168,6 +1191,12 @@ impl<'a> Shell<'a> {
             cc.egui_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
         shell
+    }
+
+    #[cfg(feature = "live-ui-hotpatch")]
+    fn with_live(mut self, live: Option<live_ui::LiveSession>) -> Self {
+        self.live = live;
+        self
     }
 
     /// Shows and focuses the window, restoring macOS app and Dock visibility when needed.
@@ -1255,6 +1284,11 @@ impl eframe::App for Shell<'_> {
                 }
             }
         }
+        #[cfg(feature = "live-ui-hotpatch")]
+        if self.live.as_ref().is_some_and(live_ui::LiveSession::closing) {
+            self.quit(ctx);
+            return;
+        }
         let requests = self.launcher.tick(ctx);
         #[cfg(target_os = "macos")]
         self.sync_tray_visibility();
@@ -1296,8 +1330,15 @@ impl eframe::App for Shell<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        #[cfg(feature = "live-ui-hotpatch")]
+        live_ui::before_ui(ui.ctx(), frame);
+        #[cfg(not(feature = "live-ui-hotpatch"))]
         artcraft_launcher_ui_egui::framework::before_ui(ui.ctx(), frame);
         self.launcher.ui.ui(ui, &mut self.launcher.host);
+        #[cfg(feature = "live-ui-hotpatch")]
+        if let Some(live) = &mut self.live {
+            live.observe(&self.launcher.ui, ui.ctx());
+        }
         ui.ctx().output_mut(|o| {
             o.commands.retain(|cmd| {
                 // The Discord deep link goes to the system opener, falling back to the web invite;
@@ -1649,6 +1690,8 @@ mod tests {
             #[cfg(target_os = "macos")]
             applied_tray_visibility: None,
             applied_follow: None,
+            #[cfg(feature = "live-ui-hotpatch")]
+            live: None,
         };
         shell.put_away(&ctx);
         assert!(shell.launcher.closed_to_tray);
@@ -1671,6 +1714,8 @@ mod tests {
             #[cfg(target_os = "macos")]
             applied_tray_visibility: None,
             applied_follow: None,
+            #[cfg(feature = "live-ui-hotpatch")]
+            live: None,
         };
         shell.put_away(&ctx);
         assert!(!shell.visible);

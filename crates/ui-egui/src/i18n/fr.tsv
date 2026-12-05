@@ -302,6 +302,7 @@ filter	Installed	Installées
 
 # Plural forms for French (one|other)
 @plural	{n} app|{n} apps	{n} application|{n} applications
+@plural	{count} download|{count} downloads	{count} téléchargement|{count} téléchargements
 @plural	{n} min ago|{n} min ago	il y a {n} min|il y a {n} min
 @plural	{n} h ago|{n} h ago	il y a {n} h|il y a {n} h
 @plural	{n} day ago|{n} days ago	il y a {n} jour|il y a {n} jours
@@ -618,6 +619,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	General	Général
 	Storage	Stockage
 	Overview	Vue d’ensemble
+	Gallery	Galerie
 	Manage	Gérer
 	Discover	Découvrir
 	View	Affichage
@@ -688,6 +690,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	{count} extensions	{count} extensions
 	By {name}	Par {name}
 	Current Version	Version installée
+	Available Version	Available Version
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
@@ -706,3 +709,13 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Réglages des versions nightly
 	Build {id}	Version {id}
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options

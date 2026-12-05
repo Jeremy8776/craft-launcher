@@ -17,8 +17,10 @@ macro_rules! tl {
 }
 
 mod app;
+mod back_to_top;
 mod bar;
 mod bell;
+mod card_order;
 mod card_parts;
 mod catalog_layout;
 mod catalog_sort;
@@ -26,6 +28,9 @@ mod catalog_sort;
 mod cjk_font;
 mod details;
 mod details_collapse;
+mod details_gallery;
+mod details_hero;
+mod details_manage;
 mod details_wide;
 mod dialogs;
 mod extensions;
@@ -44,11 +49,13 @@ mod motion;
 mod nightly;
 mod nightly_sort;
 mod notes;
+mod notes_inline;
 pub mod settings;
 mod settings_dialog;
 mod sheet;
 pub mod theme;
 mod toggle;
+mod version_menu;
 mod versions;
 mod views;
 mod widgets;

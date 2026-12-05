@@ -1,5 +1,5 @@
-//! The Fonts page: Craft Font Manager's panel, and the download consent and
-//! preview settings the Settings dialog shows. Desktop only: the web build has no font store.
+//! The Fonts page: the launcher's own font grid and list, and the download consent, preview
+//! settings and font sources the Settings dialog shows (the sources through Craft Font Manager's panel). Desktop only: the web build has no font store.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,7 +9,7 @@ use crate::settings::FontSettings;
 use crate::theme::Tokens;
 use craft_font_manager::craft_font_catalog::Watch;
 use craft_font_manager::store::{Installer, NoStore, PREVIEW_SERVICE_ENV, PreviewServiceSource, SuiteStore};
-use craft_font_manager::{Catalog, FontSources, FontsPanel, FontsPanelSettings, FontsPanelView, Options, Preset};
+use craft_font_manager::{Catalog, FontSources, FontsPanel, FontsPanelSettings, Options, Preset};
 
 fn to_panel(settings: &FontSettings) -> FontsPanelSettings {
     let preset = match settings.preset.as_str() {
@@ -23,21 +23,6 @@ fn to_panel(settings: &FontSettings) -> FontsPanelSettings {
     panel.size = f32::from(settings.size.clamp(8, 200));
     panel.hide_download_note = settings.hide_download_note;
     panel
-}
-
-fn from_panel(panel: &FontsPanelSettings, previous: &FontSettings) -> FontSettings {
-    let preset = match panel.preset {
-        Preset::Alphabet => "alphabet",
-        Preset::Numerals => "numerals",
-        _ => "sentence",
-    };
-    FontSettings {
-        favourites: previous.favourites.clone(),
-        sample: panel.sample.clone(),
-        preset: preset.into(),
-        size: panel.size.clamp(8.0, 200.0).round() as u16,
-        hide_download_note: panel.hide_download_note,
-    }
 }
 
 /// How often the consent is read again from the font store's settings file, which every Craft
@@ -67,8 +52,8 @@ pub(crate) struct FontsTab {
     pub grid: crate::font_grid::FontGrid,
     catalog: Arc<Catalog>,
     installer: Arc<dyn Installer>,
-    /// Built when the page first shows: reading the index and scanning the installed fonts wait
-    /// until then.
+    /// Built when Settings first shows the font sources: reading the index and scanning the
+    /// installed fonts wait until then.
     panel: Option<FontsPanel>,
     /// What the panel is built from, when a test supplies it.
     options: Option<Options>,
@@ -76,8 +61,9 @@ pub(crate) struct FontsTab {
     preview: Option<PreviewField>,
     /// Repaints the page when the catalog changes while the window is idle.
     watch: Option<Watch>,
-    /// Whether the panel has been given the launcher's default filters.
-    default_filters: bool,
+    /// Whether the sources were being fetched, and how many the user had, when Settings last drew
+    /// them: a change tells the page to read the indexes again.
+    sources_seen: Option<(bool, usize)>,
 }
 
 /// The launcher's defaults for the shared store: previews from the default server, and downloads
@@ -107,7 +93,7 @@ impl FontsTab {
             consent: None,
             preview: None,
             watch: None,
-            default_filters: false,
+            sources_seen: None,
         }
     }
 
@@ -122,7 +108,7 @@ impl FontsTab {
             consent: None,
             preview: None,
             watch: None,
-            default_filters: false,
+            sources_seen: None,
         }
     }
 
@@ -294,40 +280,27 @@ impl FontsTab {
         })
     }
 
-    /// Draws the page into `ui`.
-    pub(crate) fn ui(&mut self, ui: &mut egui::Ui, host: &craft_host::Host, settings: &mut FontSettings, language: &str) {
+    /// Draws the page into `ui`: the grid or the framed list, as the page's view switch says.
+    pub(crate) fn ui(&mut self, ui: &mut egui::Ui, settings: &mut FontSettings) {
         self.watch_catalog(ui.ctx());
-        {
-            if !self.grid.full_library {
-                self.grid.show(ui, &self.catalog, &self.installer, settings);
-                return;
-            }
-            ui.horizontal(|ui| {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.grid.view_switch(ui));
-            });
-            if !self.grid.full_library {
-                ui.ctx().request_repaint();
-                return;
-            }
-        }
-        let first = !std::mem::replace(&mut self.default_filters, true);
-        let panel = self.panel_mut(host, settings);
-        if first {
-            panel.use_default_filters(language);
-        }
-        FontsPanelView::new(panel).show(ui);
-        let saved = from_panel(panel.settings(), settings);
-        if saved != *settings {
-            *settings = saved;
-        }
+        self.grid.show(ui, &self.catalog, &self.installer, settings);
     }
 
     /// The font sources, for the Settings dialog.
     pub(crate) fn sources_ui(&mut self, ui: &mut egui::Ui, host: &craft_host::Host, settings: &FontSettings) {
-        FontSources::new(self.panel_mut(host, settings)).show(ui);
+        let panel = self.panel_mut(host, settings);
+        FontSources::new(panel).show(ui);
+        let fetching = panel.fetching_sources();
+        // The page reads the indexes once, so tell it when a source was added, updated or removed.
+        // While a fetch runs the new index is not there yet; its end is a change too.
+        let seen = (fetching, self.installer.user_sources().len());
+        if !fetching && self.sources_seen.is_some_and(|before| before != seen) {
+            self.grid.reload_index();
+        }
+        self.sources_seen = Some(seen);
     }
 
-    /// The panel, once the page has shown.
+    /// The panel, once Settings has shown the font sources.
     pub(crate) fn panel(&self) -> Option<&FontsPanel> {
         self.panel.as_ref()
     }

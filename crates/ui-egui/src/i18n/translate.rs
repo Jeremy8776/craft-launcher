@@ -1,25 +1,45 @@
 //! Looking strings up in the language the UI is drawn in.
 
+#[cfg(not(feature = "live-ui-hotpatch"))]
 use std::cell::Cell;
 
 use super::lang::{LANGUAGES, Lang};
 
+#[cfg(not(feature = "live-ui-hotpatch"))]
 thread_local! {
     /// Draw locale belongs to this renderer's thread, just like its font gate.
     /// New threads start in English until their own UI frame chooses a language.
     static CURRENT: Cell<usize> = const { Cell::new(0) };
 }
 
+/// Live hot-patch builds only: one draw language for the whole process.
+///
+/// Why: a subsecond patch DLL links its own copy of a `thread_local!` accessor, and on Windows
+/// that copy loads `_tls_index` from an address outside the DLL. Any patched function that
+/// translated text crashed the launcher with 0xc0000005 (04/12 and 05/12/2026). A plain static
+/// has no TLS lookup. Do not turn this back into a thread-local.
+/// shortcut: one language per process, not per renderer thread; the live build has one
+/// renderer. Drop this once subsecond patches thread-locals correctly.
+#[cfg(feature = "live-ui-hotpatch")]
+static CURRENT_LIVE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// Set the UI language for drawing (the shell calls this once per frame from the preference), so
 /// widgets can translate without every call site carrying a language around.
 /// This affects only the calling thread; background formatting can pass an explicit [`Lang`].
 pub fn set_current(lang: Lang) {
+    #[cfg(not(feature = "live-ui-hotpatch"))]
     CURRENT.set(lang.index());
+    #[cfg(feature = "live-ui-hotpatch")]
+    CURRENT_LIVE.store(lang.index(), std::sync::atomic::Ordering::Relaxed);
 }
 
 /// The language the UI is drawn in.
 pub fn current() -> Lang {
-    LANGUAGES.get(CURRENT.get()).map_or(Lang::EN, Lang)
+    #[cfg(not(feature = "live-ui-hotpatch"))]
+    let index = CURRENT.get();
+    #[cfg(feature = "live-ui-hotpatch")]
+    let index = CURRENT_LIVE.load(std::sync::atomic::Ordering::Relaxed);
+    LANGUAGES.get(index).map_or(Lang::EN, Lang)
 }
 
 /// Does `lang` have a catalog entry for this plain string? (English never does: it is the source.)

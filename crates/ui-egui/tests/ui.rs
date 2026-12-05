@@ -2124,10 +2124,12 @@ fn grid_shows_every_status_and_installs_on_click() {
     h.get_by_label("Update to 0.5.0");
     h.get_by_label("Update to 0.6.0");
     // Installed cards show Current Version and their installed version numbers.
-    assert!(h.query_all_by_label("Current Version ·").count() >= 2);
-    h.get_by_label("0.4.1");
-    h.get_by_label("0.4.0");
-    h.get_by_label("0.3.0");
+    assert!(h.query_all_by_label_contains("Current Version · ").count() >= 2);
+    h.get_by_label("Current Version · 0.4.1");
+    h.get_by_label("Current Version · 0.4.0");
+    h.get_by_label("Current Version · 0.3.0");
+    // A card not yet installed names the version Install would fetch, the same way.
+    assert!(h.query_all_by_label_contains("Available Version · ").count() >= 1);
     // The window has no title bar of its own here (the web build, and the tests).
     assert!(h.query_by_label("Close").is_none());
     // The footer remains visible in the ready state (Jeremy, 03/12).
@@ -6501,15 +6503,30 @@ fn font_grid_filter_survives_closing_the_popover_and_can_be_cleared() {
     h.run_steps(4);
     h.get_by_label("Filters").click();
     h.run_steps(3);
-    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Variable fonts only").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Switch, "Variable fonts only").click();
     h.run_steps(3);
     h.get_by_label("Done").click();
     h.run_steps(3);
     assert!(h.query_by_label("Favourites · Example Fixed").is_none());
     h.get_by_label("Favourites · Example Variable");
-    h.get_by_label("Reset filters").click();
+    h.get_by_label("Filters · 1");
+    h.get_by_label("1 of 2 fonts");
+    h.get_by_label("Clear all").click();
     h.run_steps(3);
     h.get_by_label("Favourites · Example Fixed");
+    h.get_by_label("Filters").click();
+    h.run_steps(3);
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search fonts").focus();
+    h.run_steps(2);
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search fonts").type_text("Fixed");
+    h.run_steps(3);
+    h.get_by_label("Done").click();
+    h.run_steps(3);
+    assert!(h.query_by_label("Favourites · Example Variable").is_none());
+    h.get_by_label("Favourites · Example Fixed");
+    h.get_by_label("Fixed ×").click();
+    h.run_steps(3);
+    h.get_by_label("Favourites · Example Variable");
 }
 
 #[test]
@@ -7104,4 +7121,43 @@ fn folding_details_keeps_keyboard_focus_on_close() {
     turn_wheel_at(&mut h, egui::pos2(frame.center().x, frame.top() + 60.0), 10.0);
     h.run_steps(60);
     assert!(h.get_by_label("Close (Esc)").is_focused(), "the folded Close keeps keyboard focus");
+}
+
+#[test]
+fn apps_cards_not_installed_show_a_download_total_once_the_backend_sends_one() {
+    let (mut quiet, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    quiet.run_steps(4);
+    assert!(quiet.query_by_label_contains("downloads").is_none(), "nothing shows before a total is known");
+
+    let mut with_counts = events();
+    with_counts.push(Event::DownloadCount { app: "photocraft".into(), total: 2_750_000 });
+    with_counts.push(Event::DownloadCount { app: "cadcraft".into(), total: 48_213 });
+    with_counts.push(Event::DownloadCount { app: "vectorcraft".into(), total: 1 });
+    with_counts.push(Event::DownloadCount { app: "mailcraft".into(), total: 3_400 });
+    let (mut harness, _) = harness_with(with_counts, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    harness.run_steps(4);
+    // Cards not installed show the total on their footer line; PhotoCraft is installed, so it doesn't.
+    harness.get_by_label_contains("48k downloads");
+    harness.get_by_label_contains("1 download");
+    harness.get_by_label_contains("3.4k downloads"); // A community app's card, not installed.
+    assert!(harness.query_by_label_contains("1 downloads").is_none(), "one download reads in the singular");
+    assert!(harness.query_by_label_contains("M downloads").is_none(), "an installed app's card leaves the total out");
+    // The total sits on the footer line beside Install, below the publisher line.
+    let total = harness.get_by_label_contains("48k downloads").rect();
+    assert!(
+        harness.query_all_by_label_contains("By ").all(|by| by.rect().bottom() <= total.top() || by.rect().top() >= total.bottom()),
+        "the total is off the publisher line"
+    );
+    assert!(harness.query_by_label("Available to install").is_none(), "the Install button already says it");
+}
+
+#[test]
+fn table_view_has_no_sort_picker_at_any_width() {
+    let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
+    for width in [1000.0, 1440.0] {
+        h.set_size(egui::vec2(width, 900.0));
+        h.run_steps(3);
+        // Its column headers sort it; a picker beside them named the wrong order (Description read as Name).
+        assert!(h.query_all_by_label_contains(", Sort").next().is_none(), "{width}: no Sort picker in Table view");
+    }
 }

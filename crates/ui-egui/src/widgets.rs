@@ -482,6 +482,9 @@ pub enum Kind {
     Consent,
     /// Raised control surface.
     Primary,
+    /// A toolbar control joined to icon boxes (Update all beside refresh): the raised surface
+    /// with the hairline those boxes have, not the strong border (Jeremy, 05/12).
+    Toolbar,
     /// Card surface with a neutral border.
     Secondary,
     /// Destructive action with semantic text and hover colours.
@@ -531,6 +534,7 @@ pub(crate) fn sized_button(ui: &mut Ui, text: &str, label: &str, kind: Kind, min
         Kind::TableAction => (t.table_action, t.table_action_border, t.ink),
         Kind::TableUpdate => (t.table_update, t.table_update_border, t.ink),
         Kind::Primary => (t.control, t.line_strong, t.ink),
+        Kind::Toolbar => (t.control, t.line, t.ink),
         Kind::Secondary => (t.surface, t.line_strong, t.ink),
     };
     ui.painter().rect(rect, CornerRadius::ZERO, fill, Stroke::new(1.0, border), egui::StrokeKind::Inside);
@@ -848,8 +852,8 @@ pub enum Glyph {
     Close,
     /// An exact version is locked until the user confirms unlocking it.
     Lock,
-    /// Six-dot grip for reordering pinned apps.
-    Grip,
+    /// An open padlock: the card order is free to change (the lock toggle, while off).
+    LockOpen,
     /// Tabler outline pin: pin an unpinned app to the top.
     Pin,
     /// Tabler pin in a selected control: unpin a pinned app.
@@ -863,13 +867,18 @@ pub enum Glyph {
 /// release-note/feed text, but these fixed controls stay painter-drawn so their geometry and
 /// accessible names do not depend on font selection.
 pub fn paint_glyph(p: &egui::Painter, rect: Rect, glyph: Glyph, color: Color32) {
-    p.extend(glyph_shapes(rect, glyph, color));
+    #[cfg(feature = "live-ui-hotpatch")]
+    let shapes = subsecond::HotFn::current(glyph_shapes as fn(Rect, Glyph, Color32) -> Vec<egui::Shape>).call((rect, glyph, color));
+    #[cfg(not(feature = "live-ui-hotpatch"))]
+    let shapes = glyph_shapes(rect, glyph, color);
+    p.extend(shapes);
 }
 
 /// The shapes [`paint_glyph`] draws for `glyph`, centred in `rect`.
 ///
 /// Separated from painting so a test can inspect the actual geometry: every shape must stay
 /// inside the button it belongs to, at both control sizes.
+#[cfg_attr(feature = "live-ui-hotpatch", inline(never))]
 fn glyph_shapes(rect: Rect, glyph: Glyph, color: Color32) -> Vec<egui::Shape> {
     let m = rect.center();
     match glyph {
@@ -900,12 +909,22 @@ fn glyph_shapes(rect: Rect, glyph: Glyph, color: Color32) -> Vec<egui::Shape> {
                 egui::Shape::line_segment([m + vec2(0.0, 1.0), m + vec2(0.0, 3.5)], stroke),
             ]
         }
-        Glyph::Grip => {
-            let mut shapes = Vec::with_capacity(6);
-            for (dx, dy) in [(-3.0, -3.5), (3.0, -3.5), (-3.0, 0.0), (3.0, 0.0), (-3.0, 3.5), (3.0, 3.5)] {
-                shapes.push(egui::Shape::circle_filled(m + vec2(dx, dy), 1.35, color));
-            }
-            shapes
+        Glyph::LockOpen => {
+            // The closed lock's body, with the shackle lifted clear of it on the right.
+            let stroke = Stroke::new(1.4, color);
+            vec![
+                egui::Shape::line(
+                    vec![m + vec2(-3.0, -1.0), m + vec2(-3.0, -6.0), m + vec2(0.0, -7.0), m + vec2(3.0, -6.0), m + vec2(3.0, -4.0)],
+                    stroke,
+                ),
+                egui::Shape::rect_stroke(
+                    Rect::from_min_max(m + vec2(-5.0, -1.0), m + vec2(5.0, 6.0)),
+                    CornerRadius::ZERO,
+                    stroke,
+                    egui::StrokeKind::Inside,
+                ),
+                egui::Shape::line_segment([m + vec2(0.0, 1.0), m + vec2(0.0, 3.5)], stroke),
+            ]
         }
         Glyph::Pin | Glyph::PinFilled => {
             // Tabler's MIT-licensed pin, from the shared UI icon set (see ATTRIBUTION.md).
@@ -935,24 +954,6 @@ fn glyph_shapes(rect: Rect, glyph: Glyph, color: Color32) -> Vec<egui::Shape> {
             shapes
         }
     }
-}
-
-/// A drag handle for reordering pinned apps: same outline as [`glyph_button`], grab cursor.
-pub fn grip_button(ui: &mut Ui, tip: &str) -> Response {
-    let t = Tokens::get(ui.ctx());
-    let (rect, resp) = ui.allocate_exact_size(vec2(theme::CONTROL_H, theme::CONTROL_H), Sense::drag());
-    let hovered = resp.hovered() || resp.dragged();
-    let p = ui.painter();
-    if hovered {
-        p.rect_filled(rect, CornerRadius::ZERO, t.invert_bg);
-    } else {
-        p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
-    }
-    let c = if hovered { t.invert_fg } else { t.muted };
-    paint_glyph(p, rect, Glyph::Grip, c);
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
-    let cursor = if resp.dragged() { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab };
-    resp.on_hover_text(tip).on_hover_cursor(cursor)
 }
 
 /// A small outlined square button with a drawn glyph; inverts on hover.
@@ -1049,15 +1050,40 @@ pub fn more_menu<R>(ui: &mut Ui, app_name: &str, size: f32, add_contents: impl F
 /// The card menu's popup under `button`, which opens and closes it: the look every launcher
 /// menu shares (the card "…" menu, the Nightly settings menu).
 pub fn menu_popup<R>(button: &Response, add_contents: impl FnOnce(&mut Ui) -> R) {
-    let t = Tokens::get(&button.ctx);
+    styled_menu(egui::Popup::menu(button).align(egui::RectAlign::BOTTOM_END).gap(4.0), &button.ctx, add_contents);
+}
+
+/// The same menu without a button: it opens where `target` is right-clicked, or at its top-left
+/// corner on Shift+F10 while `target` has keyboard focus, so a pointer is never required.
+/// `target` needs a click sense.
+pub fn context_menu_popup<R>(target: &Response, add_contents: impl FnOnce(&mut Ui) -> R) {
+    let ctx = &target.ctx;
+    let at_id = egui::Popup::default_response_id(target).with("at");
+    let keyboard = target.has_focus() && ctx.input(|i| i.modifiers.shift && i.key_pressed(egui::Key::F10));
+    let open = if target.secondary_clicked() || keyboard {
+        let pointer = target.interact_pointer_pos().filter(|_| !keyboard);
+        let at = pointer.unwrap_or(target.rect.left_top() + vec2(16.0, 16.0));
+        ctx.data_mut(|d| d.insert_temp(at_id, at));
+        Some(egui::SetOpenCommand::Bool(true))
+    } else {
+        None
+    };
+    let at = ctx.data(|d| d.get_temp::<egui::Pos2>(at_id)).unwrap_or(target.rect.left_top());
+    // `Popup::menu` would also toggle on a primary click; only the right-click or key opens this.
+    let popup = egui::Popup::menu(target).open_memory(open).anchor(at).align(egui::RectAlign::BOTTOM_START);
+    styled_menu(popup, ctx, add_contents);
+}
+
+fn styled_menu<R>(popup: egui::Popup<'_>, ctx: &egui::Context, add_contents: impl FnOnce(&mut Ui) -> R) {
+    let t = Tokens::get(ctx);
     // Jeremy's mockup (03/12): a square card with a 1 px border, 8 px above and below the rows,
     // full-width rows whose text starts 20 px in, and full-width rules between groups.
-    let frame = egui::Frame::popup(&button.ctx.global_style())
+    let frame = egui::Frame::popup(&ctx.global_style())
         .fill(t.action_menu)
         .stroke(Stroke::new(1.0, t.line_strong))
         .corner_radius(CornerRadius::ZERO)
         .inner_margin(egui::Margin::symmetric(0, MENU_PAD_Y as i8));
-    egui::Popup::menu(button).align(egui::RectAlign::BOTTOM_END).gap(4.0).frame(frame).show(|ui| {
+    popup.frame(frame).show(|ui| {
         ui.set_min_width(MENU_W.min((ui.ctx().content_rect().width() - 16.0).max(1.0)));
         // Shorter windows keep the rows tighter, so the whole menu still fits.
         let row = if ui.ctx().content_rect().height() >= 800.0 { MENU_ROW_H } else { theme::CONTROL_H - 6.0 };
@@ -1509,7 +1535,7 @@ mod tests {
     /// the tool-button and header-cell sizes, or a click target would draw outside its hit rect.
     #[test]
     fn every_painter_glyph_stays_inside_its_control() {
-        for glyph in [Glyph::Pause, Glyph::Close, Glyph::Lock, Glyph::Grip, Glyph::Pin, Glyph::PinFilled] {
+        for glyph in [Glyph::Pause, Glyph::Close, Glyph::Lock, Glyph::LockOpen, Glyph::Pin, Glyph::PinFilled] {
             for side in [20.0, crate::theme::CONTROL_H, 48.0] {
                 let rect = Rect::from_min_size(egui::pos2(100.0, 200.0), egui::vec2(side, side));
                 let shapes = glyph_shapes(rect, glyph, Color32::WHITE);
@@ -1626,7 +1652,7 @@ mod tests {
         };
         // PinFilled is outline vs fill of Pin — may differ by stroke width; treat Pin as the
         // representative and require every other glyph pair to differ.
-        let distinct = [Glyph::Pause, Glyph::Close, Glyph::Lock, Glyph::Grip, Glyph::Pin];
+        let distinct = [Glyph::Pause, Glyph::Close, Glyph::Lock, Glyph::LockOpen, Glyph::Pin];
         let bounds: Vec<_> = distinct.iter().map(|g| (*g, box_of(*g))).collect();
         for (i, (ga, a)) in bounds.iter().enumerate() {
             for (gb, b) in &bounds[i + 1..] {

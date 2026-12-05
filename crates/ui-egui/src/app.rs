@@ -292,6 +292,14 @@ pub struct LauncherUi {
     /// While the user drags a pin handle: dragged catalog id and the pinned order at drag start
     /// (so Escape can restore it after live mid-drag reorders).
     pub(crate) pin_dragging: Option<(String, Vec<String>)>,
+    /// While the user drags a card that is not pinned (`card_order`).
+    pub(crate) order_dragging: Option<crate::card_order::Drag>,
+    /// Where the pointer took hold of the dragged card, from the centre of its drag mark.
+    pub(crate) order_grab: egui::Vec2,
+    /// When a card last changed place (input time), so the cards slide for a moment after it.
+    pub(crate) order_moved_at: f64,
+    /// The cards the page on screen shows, in order: what a card may trade places with.
+    pub(crate) cards_on_screen: Vec<&'static str>,
 }
 
 /// The language to draw in: the preference, or English where it needs a CJK font the system
@@ -321,6 +329,15 @@ const RESCAN_ON_FOCUS_AFTER: i64 = 30;
 /// the future or a corrupted `i64::MIN` never postpones the check (#774).
 fn update_check_due(last: Option<i64>, now: i64, every: i64) -> bool {
     last.is_none_or(|t| t > now || now.saturating_sub(t) >= every)
+}
+
+/// Where a catalogue page is drawn: the whole panel under the header (`room`), the centred
+/// column its content keeps to (`rail`), and whether the header already holds the search field.
+#[derive(Clone, Copy)]
+struct PagePlace {
+    room: egui::Rect,
+    rail: egui::Rect,
+    header_has_search: bool,
 }
 
 impl LauncherUi {
@@ -414,6 +431,10 @@ impl LauncherUi {
             flushed: Vec::new(),
             pending_toasts: Vec::new(),
             pin_dragging: None,
+            order_dragging: None,
+            order_grab: egui::Vec2::ZERO,
+            order_moved_at: f64::NEG_INFINITY,
+            cards_on_screen: Vec::new(),
         }
     }
 
@@ -482,7 +503,13 @@ impl LauncherUi {
                     Category::Advanced
                 };
             }
-            "/fonts?view=grid" => self.set_page(Page::Fonts),
+            "/fonts?view=grid" | "/fonts?view=list" => {
+                self.set_page(Page::Fonts);
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    self.fonts.grid.list = route.ends_with("view=list");
+                }
+            }
             "/extensions/discover" | "/extensions/installed" => {
                 self.flags.extensions = true;
                 self.set_page(Page::Extensions);
@@ -625,6 +652,11 @@ impl LauncherUi {
                     if matches!(command, Command::CheckForUpdates { force: true }) {
                         self.auto_update_attempted.retain(|(id, _)| !id.ends_with(":nightly"));
                     }
+                    // Opening the Nightly copy is opening the app: "Frequently used" counts it.
+                    if let Command::Launch { app, .. } = command {
+                        let opened = self.settings.launches.entry(app.clone()).or_insert(0);
+                        *opened = opened.saturating_add(1);
+                    }
                     self.nightly.send(command.clone(), self.settings.nightly_enabled);
                 }
                 UiAction::NightlyConsent(enabled) => {
@@ -742,6 +774,7 @@ impl LauncherUi {
     /// installed, it opens the folder dialog and sends nothing until that is confirmed; otherwise
     /// it queues `Install` immediately, including for an already installed app (update/reinstall).
     pub(crate) fn install_app(&mut self, id: &str) {
+        self.keep_version_choice(id);
         if !self.custom_install_folders() || self.entry(id).is_some_and(|e| e.installed.is_some()) {
             self.act_command(Command::Install { app: id.to_string() });
             return;
@@ -753,6 +786,7 @@ impl LauncherUi {
     /// Installs the release `tag` the person picked by name ([`Command::InstallChosen`]), and keeps
     /// the request so Resume repeats it.
     pub(crate) fn install_chosen(&mut self, id: &str, tag: String, fallback: Option<String>) {
+        self.keep_version_choice(id);
         let command = Command::InstallChosen { app: id.to_string(), tag, fallback };
         self.chosen_installs.insert(id.to_string(), command.clone());
         self.act_command(command);
@@ -861,6 +895,12 @@ impl LauncherUi {
                 self.version_requests.remove(&app);
                 self.version_lists.insert(app, result);
                 false
+            }
+            Event::DownloadCount { app, total } => {
+                if let Some(e) = self.entry_mut(&app) {
+                    e.downloads = Some(total);
+                }
+                true
             }
             Event::Screenshot { app, key, result } => {
                 self.pictures.insert((app, key), crate::details::Picture::from_result(result));
@@ -1251,6 +1291,13 @@ impl LauncherUi {
                 self.apps_page(ui, room, rail, header_has_search);
                 return;
             }
+            // The Pre-Release channel has its own page; Apps and Fonts belong to Stable.
+            if !settings_page && self.nightly.active {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.fonts.hidden();
+                self.nightly_shell(ui, room, rail, header_has_search);
+                return;
+            }
             ui.scope_builder(egui::UiBuilder::new().max_rect(rail), |ui| {
                 if settings_page {
                     ui.add_space(20.0);
@@ -1261,25 +1308,9 @@ impl LauncherUi {
                     return;
                 }
                 if !header_has_search {
-                    let top = if self.nightly.active { 8 } else { 16 };
-                    egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top, bottom: 0 }).show(ui, |ui| {
+                    egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top: 16, bottom: 0 }).show(ui, |ui| {
                         self.apps_search(ui, ui.available_width());
                     });
-                }
-                // The Pre-Release channel has its own page; Apps and Fonts belong to Stable.
-                if self.nightly.active {
-                    #[cfg(not(target_arch = "wasm32"))]
-                    self.fonts.hidden();
-                    // The stacked search already separates the page from the header.
-                    // Avoid adding the desktop page's full top gap below it in short windows.
-                    let top = if header_has_search { 24 } else { 8 };
-                    egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top, bottom: 0 }).show(ui, |ui| {
-                        if header_has_search {
-                            ui.add_space(12.0);
-                        }
-                        self.nightly_page(ui);
-                    });
-                    return;
                 }
                 let library_page = self.page != Page::Apps;
                 if !library_page {
@@ -1290,8 +1321,7 @@ impl LauncherUi {
                 if self.page == Page::Fonts {
                     let top = if header_has_search { 24 } else { 12 };
                     egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top, bottom: 0 }).show(ui, |ui| {
-                        let language = drawable_lang(&self.settings.language, self.cjk_font).code();
-                        self.fonts.ui(ui, &self.framework.host, &mut self.settings.fonts, language);
+                        self.fonts.ui(ui, &mut self.settings.fonts);
                     });
                     return;
                 }
@@ -1308,8 +1338,23 @@ impl LauncherUi {
         if matches!(self.dialog, Some(Dialog::Settings)) {
             self.detail_zoom = false;
         } else {
+            // Live-reload boundary, as for the dialogs below: edits under App Details apply in place.
+            #[cfg(feature = "live-ui-hotpatch")]
+            {
+                type Drawer = fn(&mut LauncherUi, &egui::Context);
+                subsecond::HotFn::current(Self::details_drawer as Drawer).call((self, &ctx));
+            }
+            #[cfg(not(feature = "live-ui-hotpatch"))]
             self.details_drawer(&ctx);
         }
+        // Live-reload boundary: edits anywhere under a dialog apply in place. Without it the patch
+        // builds but the running window keeps drawing the old dialog (seen 05/12 on Install folder).
+        #[cfg(feature = "live-ui-hotpatch")]
+        {
+            type Dialogs = fn(&mut LauncherUi, &egui::Context, &mut dyn Host);
+            subsecond::HotFn::current(Self::dialogs as Dialogs).call((self, &ctx, host));
+        }
+        #[cfg(not(feature = "live-ui-hotpatch"))]
         self.dialogs(&ctx, host);
         self.nightly_consent_modal(&ctx);
         self.flush_actions();
@@ -1320,55 +1365,83 @@ impl LauncherUi {
     }
 
     /// The Craft App Suite as cards or a table, below the toolbar.
-    ///
-    /// The scroll area spans the whole panel (`room`), so its bar runs down the window's right
-    /// edge from just under the header (Jeremy, 03/12), while the cards keep to the centred
-    /// `rail`. The toolbar stays put over the top of that area. Invariant: the cards' clip starts
-    /// at the toolbar's bottom, so a card under it neither shows nor takes the pointer, and keyboard
-    /// focus scrolls a card clear of it (egui measures what is visible by that clip). The gap under
-    /// the toolbar is content, not clip: at scroll 0 the first row sits a gap below the clip edge.
-    /// A row lying exactly on that edge lost its top border to the renderer's pixel rounding
-    /// (Jeremy, 03/12: "the tops get cut off").
     fn apps_page(&mut self, ui: &mut egui::Ui, room: egui::Rect, rail: egui::Rect, header_has_search: bool) {
         let tokens = Tokens::get(ui.ctx());
         let ids = self.visible_ids();
-        // The toolbar is drawn after the cards, so it lies above them for the pointer; until it
-        // has been measured once, a guess of one row keeps the first frame close. Two heights:
-        // the toolbar's own bottom (where the clip starts) and, a gap lower, where the content starts.
-        let toolbar_key = egui::Id::unique("apps-toolbar-height");
-        let (toolbar_h, content_h) = ui.ctx().data(|d| d.get_temp::<(f32, f32)>(toolbar_key)).unwrap_or((60.0, 78.0));
-        let cards_top = (room.top() + toolbar_h).min(room.bottom());
+        self.cards_on_screen.clone_from(&ids);
         // The table is wider than a narrow window: let it scroll sideways too.
         let scroll = match self.settings.view {
             ViewMode::Grid => egui::ScrollArea::vertical(),
             ViewMode::Table => egui::ScrollArea::both(),
         };
-        ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
-            scroll.id_salt("apps-page").auto_shrink(false).show(ui, |ui| {
-                let mut clip = ui.clip_rect();
-                clip.min.y = clip.min.y.max(cards_top);
-                ui.set_clip_rect(clip);
-                ui.add_space(content_h);
-                let column = egui::Rect::from_min_size(egui::pos2(rail.left(), ui.cursor().top()), egui::vec2(rail.width(), f32::INFINITY));
-                ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| self.apps_page_body(ui, &ids, &tokens));
-            });
-        });
-        let drawn = ui
-            .scope_builder(egui::UiBuilder::new().max_rect(rail), |ui| {
-                if !header_has_search {
-                    egui::Frame::new()
-                        .inner_margin(egui::Margin { left: 0, right: 0, top: 16, bottom: 0 })
-                        .show(ui, |ui| self.apps_search(ui, ui.available_width()));
-                }
-                let top = if header_has_search { 24 } else { 12 };
-                let band = egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top, bottom: 0 }).show(ui, |ui| self.toolbar(ui));
-                ui.add_space(18.0);
-                (band.response.rect.bottom() - rail.top(), ui.cursor().top() - rail.top())
+        let place = PagePlace { room, rail, header_has_search };
+        self.scrolling_page(ui, place, scroll, "apps-page", Self::toolbar, |this, ui| this.apps_page_body(ui, &ids, &tokens));
+    }
+
+    /// The Nightly channel's page, in the same shell as the Apps page.
+    fn nightly_shell(&mut self, ui: &mut egui::Ui, room: egui::Rect, rail: egui::Rect, header_has_search: bool) {
+        let place = PagePlace { room, rail, header_has_search };
+        // Live-reload boundaries: edits anywhere under the Nightly toolbar or page apply in place.
+        let toolbar: fn(&mut Self, &mut egui::Ui) = |this, ui| this.hot(ui, Self::nightly_toolbar);
+        self.scrolling_page(ui, place, egui::ScrollArea::vertical(), "pre-release-apps", toolbar, |this, ui| this.hot(ui, Self::nightly_page_body));
+    }
+
+    /// Calls `part` through the live-reload table in a live build, and directly otherwise.
+    fn hot(&mut self, ui: &mut egui::Ui, part: fn(&mut Self, &mut egui::Ui)) {
+        #[cfg(feature = "live-ui-hotpatch")]
+        subsecond::HotFn::current(part).call((self, ui));
+        #[cfg(not(feature = "live-ui-hotpatch"))]
+        part(self, ui);
+    }
+
+    /// The shell every catalogue page shares (Apps and Nightly), so the pages behave the same
+    /// (Jeremy, 05/12): one place owns scrolling, the search, the toolbar's place and Back to top.
+    ///
+    /// The scroll area spans the whole panel (`room`), so its bar runs down the window's right
+    /// edge from just under the header (Jeremy, 03/12), while the content keeps to the centred
+    /// `rail`. The search (when the header has no room for it) and the toolbar are the first
+    /// things in that area and scroll away with the content: pinned over it they cut each row off
+    /// mid-card. Once the toolbar has scrolled out of sight, a Back to top icon appears at the
+    /// bottom right of the rail to bring it back. `key` names the scroll area.
+    fn scrolling_page(
+        &mut self,
+        ui: &mut egui::Ui,
+        place: PagePlace,
+        scroll: egui::ScrollArea,
+        key: &'static str,
+        toolbar: fn(&mut Self, &mut egui::Ui),
+        body: impl FnOnce(&mut Self, &mut egui::Ui),
+    ) {
+        let PagePlace { room, rail, header_has_search } = place;
+        let scroll = crate::back_to_top::scroll(ui.ctx(), key, scroll);
+        let toolbar_gone = ui
+            .scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
+                scroll.id_salt(key).auto_shrink(false).show(ui, |ui| {
+                    let view_top = ui.clip_rect().top();
+                    let column = egui::Rect::from_min_size(egui::pos2(rail.left(), ui.cursor().top()), egui::vec2(rail.width(), f32::INFINITY));
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
+                        if !header_has_search {
+                            egui::Frame::new()
+                                .inner_margin(egui::Margin { left: 0, right: 0, top: 16, bottom: 0 })
+                                .show(ui, |ui| self.apps_search(ui, ui.available_width()));
+                        }
+                        let margin = egui::Margin { left: 0, right: 0, top: if header_has_search { 24 } else { 12 }, bottom: 0 };
+                        let band = egui::Frame::new().inner_margin(margin).show(ui, |ui| toolbar(self, ui));
+                        ui.add_space(18.0);
+                        // Both pages' card drags start, cancel and end here (`card_order`).
+                        self.order_drag_escape(ui);
+                        body(self, ui);
+                        self.order_drag_release(ui);
+                        // The toolbar has scrolled out of sight above the visible part of the page.
+                        band.response.rect.bottom() <= view_top
+                    })
+                    .inner
+                })
             })
+            .inner
             .inner;
-        if (drawn.0 - toolbar_h).abs() > 0.5 || (drawn.1 - content_h).abs() > 0.5 {
-            ui.ctx().data_mut(|d| d.insert_temp(toolbar_key, drawn));
-            ui.ctx().request_repaint();
+        if toolbar_gone {
+            crate::back_to_top::button(ui, key, egui::pos2(rail.right(), room.bottom()));
         }
     }
 
@@ -1382,6 +1455,18 @@ impl LauncherUi {
                 crate::widgets::hud(ui, tl!("No apps match"), tokens.muted);
             });
         } else {
+            // Live-reload boundary: edits anywhere under the Apps grid or table apply in place.
+            // Without it the patch builds but the running page keeps calling the old code.
+            #[cfg(feature = "live-ui-hotpatch")]
+            {
+                type Page = fn(&mut LauncherUi, &mut egui::Ui, &[&'static str]);
+                let page = match self.settings.view {
+                    ViewMode::Grid => Self::grid as Page,
+                    ViewMode::Table => Self::table as Page,
+                };
+                subsecond::HotFn::current(page).call((self, ui, ids));
+            }
+            #[cfg(not(feature = "live-ui-hotpatch"))]
             match self.settings.view {
                 ViewMode::Grid => self.grid(ui, ids),
                 ViewMode::Table => self.table(ui, ids),
@@ -1437,7 +1522,7 @@ impl LauncherUi {
         self.fonts = crate::fonts::FontsTab::with_options(options);
     }
 
-    /// The Fonts page's panel, once the page has shown.
+    /// Craft Font Manager's panel, once Settings has shown the font sources.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn fonts_panel(&self) -> Option<&craft_font_manager::FontsPanel> {
         self.fonts.panel()
@@ -1562,6 +1647,11 @@ impl LauncherUi {
                 SortKey::Installation => {
                     let missing = |e: &AppEntry| !e.status(platform, manage).is_installed();
                     dir(missing(a).cmp(&missing(b))).then(a.app.name.cmp(b.app.name))
+                }
+                // The user's own order has no direction; cards it does not hold yet go last.
+                SortKey::Custom => {
+                    let rank = |e: &AppEntry| crate::card_order::rank(&self.settings.card_order, e.app.id);
+                    rank(a).cmp(&rank(b))
                 }
             };
             // Ties keep suite order.
@@ -1952,6 +2042,17 @@ mod tests {
         assert_eq!(launcher.settings.launches.get("photocraft"), Some(&1));
         let launches = sent.borrow().iter().filter(|command| matches!(command, Command::Launch { .. })).count();
         assert_eq!(launches, 1, "one gesture, one launch command: {:?}", sent.borrow());
+    }
+
+    #[test]
+    /// Opening the Nightly copy counts as opening the app, so "Frequently used" follows it.
+    fn a_nightly_launch_counts_as_an_opening() {
+        let (mut launcher, _sent, _ctx) = launcher();
+        launcher.frame = Some(1);
+        launcher.act(UiAction::NightlyCommand(Command::Launch { app: "photocraft".into(), args: Vec::new() }));
+        launcher.act(UiAction::NightlyCommand(Command::Reveal { app: "photocraft".into() }));
+        launcher.flush_actions();
+        assert_eq!(launcher.settings.launches.get("photocraft"), Some(&1), "only the launch counts");
     }
 
     #[test]

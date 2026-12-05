@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/*", "xtask"]
+members = ["crates/*", "apps/artcraft-launcher", "xtask"]
+exclude = ["apps/artcraft-launcher-web"]
 
 [workspace.package]
 version = "0.20.7"

@@ -254,6 +254,7 @@ filter	Installed	已安装
 	Join the ArtCraft Discord	加入 ArtCraft Discord 社区
 @plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · 有 {n} 个可用更新
 @plural	{n} app|{n} apps	{n} 个应用
+@plural	{count} download|{count} downloads	{count} 次下载
 artcraft	AI image and video creation	AI 图像与视频创作
 photocraft	Image editing	图像编辑
 vectorcraft	Vector illustration	矢量插画
@@ -588,6 +589,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	General	通用
 	Storage	存储
 	Overview	概览
+	Gallery	图库
 	Manage	管理
 	Discover	发现
 	View	视图
@@ -658,6 +660,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	{count} extensions	{count} extensions
 	By {name}	由 {name} 提供
 	Current Version	已安装版本
+	Available Version	Available Version
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
@@ -676,3 +679,13 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	每夜构建设置
 	Build {id}	构建 {id}
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options

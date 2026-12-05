@@ -12,12 +12,21 @@ use std::path::{Path, PathBuf};
 /// carried on a stick keeps its settings when it is plugged into another computer. Without
 /// `portable.txt` it is eframe's own folder, which is in the user's profile and cannot travel.
 pub fn path(app_id: &str) -> Option<PathBuf> {
-    artcraft_launcher_native::paths::portable_root()
-        .map(|root| portable_settings(&root))
-        .or_else(|| eframe::storage_dir(app_id).map(|dir| dir.join("app.ron")))
+    #[cfg(feature = "live-ui-hotpatch")]
+    {
+        let _ = app_id;
+        Some(crate::live_ui::settings_path())
+    }
+    #[cfg(not(feature = "live-ui-hotpatch"))]
+    {
+        artcraft_launcher_native::paths::portable_root()
+            .map(|root| portable_settings(&root))
+            .or_else(|| eframe::storage_dir(app_id).map(|dir| dir.join("app.ron")))
+    }
 }
 
 /// The settings file inside a portable suite: the same `data` folder `Paths` already uses.
+#[cfg(any(test, not(feature = "live-ui-hotpatch")))]
 fn portable_settings(root: &Path) -> PathBuf {
     root.join("data").join("app.ron")
 }

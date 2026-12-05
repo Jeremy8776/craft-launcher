@@ -320,6 +320,7 @@ filter	Installed	Telepítve
 
 # Plural forms for Hungarian (one|other). After a number the noun stays singular.
 @plural	{n} app|{n} apps	{n} alkalmazás|{n} alkalmazás
+@plural	{count} download|{count} downloads	{count} letöltés|{count} letöltés
 @plural	{n} min ago|{n} min ago	{n} perce|{n} perce
 @plural	{n} h ago|{n} h ago	{n} órája|{n} órája
 @plural	{n} day ago|{n} days ago	{n} napja|{n} napja
@@ -621,6 +622,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	General	Általános
 	Storage	Tárhely
 	Overview	Áttekintés
+	Gallery	Galéria
 	Manage	Kezelés
 	Discover	Felfedezés
 	View	Nézet
@@ -691,6 +693,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	{count} extensions	{count} extensions
 	By {name}	Készítette: {name}
 	Current Version	Telepített verzió
+	Available Version	Available Version
 	Search apps, fonts	Search apps, fonts
 	AI connections	AI connections
 	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
@@ -709,3 +712,13 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Éjszakai buildek beállításai
 	Build {id}	Build {id}
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options
