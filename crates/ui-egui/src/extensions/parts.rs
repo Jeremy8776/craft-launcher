@@ -9,6 +9,54 @@ use crate::theme::Tokens;
 use crate::widgets;
 
 impl Extensions {
+    pub(super) fn filters(&mut self, ui: &mut Ui) {
+        ui.set_min_width(270.0);
+        ui.horizontal(|ui| {
+            ui.strong(tl!("Filters"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button(tl!("Reset filters")).clicked() {
+                    self.filter.clear();
+                    self.kind.clear();
+                    self.host.clear();
+                    self.category.clear();
+                    self.publisher = None;
+                }
+            });
+        });
+        ui.add(egui::TextEdit::singleline(&mut self.filter).hint_text(tl!("Filter extensions"))).accessible_name(tl!("Filter extensions"));
+        let items = self.page.as_ref().and_then(|page| page.as_ref().ok()).map_or(&[][..], |page| page.items.as_slice());
+        let hosts: std::collections::BTreeSet<_> = items.iter().flat_map(|item| item.compatibility.iter().map(|c| c.host.as_str())).collect();
+        let categories: std::collections::BTreeSet<_> =
+            items.iter().filter_map(|item| item.details.category.as_deref()).filter(|s| !s.is_empty()).collect();
+        for (label, choices, value) in [(tl!("Works with"), hosts, &mut self.host), (tl!("Category"), categories, &mut self.category)] {
+            if choices.is_empty() {
+                continue;
+            }
+            ui.horizontal(|ui| {
+                let heading = ui.label(label);
+                let combo = egui::ComboBox::from_id_salt(label).selected_text(if value.is_empty() { tl!("All") } else { value.as_str() });
+                widgets::filter_dropdown(ui, combo, |ui| {
+                    let mut response = ui.selectable_value(value, String::new(), tl!("All"));
+                    for name in choices {
+                        response |= ui.selectable_value(value, name.to_owned(), name);
+                    }
+                    response
+                })
+                .response
+                .labelled_by(heading.id);
+            });
+        }
+        ui.label(tl!("Publisher"));
+        ui.horizontal(|ui| {
+            for (value, label) in [(None, tl!("All")), (Some(true), tl!("ArtCraft")), (Some(false), tl!("Community"))] {
+                ui.selectable_value(&mut self.publisher, value, label);
+            }
+        });
+        if ui.button(tl!("Done")).clicked() {
+            ui.close();
+        }
+    }
+
     pub(super) fn listing_table(ui: &mut Ui, listings: &[&Listing], t: &Tokens, detail: &mut Option<(String, String)>) {
         use egui_extras::{Column, TableBuilder};
 

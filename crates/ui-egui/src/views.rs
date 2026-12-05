@@ -874,7 +874,7 @@ impl LauncherUi {
             }
             Some(Hit::Extension(name)) if self.flags.extensions => {
                 self.set_page(Page::Extensions);
-                self.extensions.installed_only = false;
+                self.extensions.tab = crate::extensions::Tab::Discover;
                 self.extensions.filter = name;
             }
             Some(Hit::Extension(_)) | None => {}

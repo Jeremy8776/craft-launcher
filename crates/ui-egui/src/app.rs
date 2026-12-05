@@ -571,7 +571,7 @@ impl LauncherUi {
             "/extensions/discover" | "/extensions/installed" => {
                 self.flags.extensions = true;
                 self.set_page(Page::Extensions);
-                self.extensions.installed_only = route.ends_with("installed");
+                self.extensions.tab = if route.ends_with("installed") { crate::extensions::Tab::Installed } else { crate::extensions::Tab::Discover };
             }
             _ => return Err(format!("Unknown preview route {route}")),
         }
@@ -1371,6 +1371,13 @@ impl LauncherUi {
                 self.nightly_shell(ui, room, rail, header_has_search);
                 return;
             }
+            // Extensions shares the Apps page's shell: one scroll area, toolbar place and Back to top.
+            if !settings_page && self.page == Page::Extensions && self.flags.extensions {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.fonts.hidden();
+                self.extensions_shell(ui, room, rail, header_has_search);
+                return;
+            }
             ui.scope_builder(egui::UiBuilder::new().max_rect(rail), |ui| {
                 if settings_page {
                     ui.add_space(20.0);
@@ -1401,22 +1408,6 @@ impl LauncherUi {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.fonts.hidden();
                 ui.add_space(if library_page { if header_has_search { 24.0 } else { 12.0 } } else { 18.0 });
-                // Apps left above and Fonts returned. Respect the feature flag here too.
-                if self.page == Page::Extensions && self.flags.extensions {
-                    // Live-reload boundary: edits anywhere under the Extensions page apply in place.
-                    // Without it the patch builds but the running page keeps calling the old code.
-                    #[cfg(feature = "live-ui-hotpatch")]
-                    {
-                        type Show = fn(&mut crate::extensions::Extensions, &mut egui::Ui, &dyn artcraft_launcher_core::protocol::Backend);
-                        subsecond::HotFn::current(crate::extensions::Extensions::show as Show).call((
-                            &mut self.extensions,
-                            ui,
-                            self.backend.as_ref(),
-                        ));
-                    }
-                    #[cfg(not(feature = "live-ui-hotpatch"))]
-                    self.extensions.show(ui, self.backend.as_ref());
-                }
             });
         });
         // Draw the popup over the page but let any modal that opened this frame take precedence.
@@ -1472,6 +1463,22 @@ impl LauncherUi {
         self.scrolling_page(ui, place, egui::ScrollArea::vertical(), "pre-release-apps", toolbar, |this, ui| this.hot(ui, Self::nightly_page_body));
     }
 
+    /// The Extensions page, in the same shell as the Apps page.
+    fn extensions_shell(&mut self, ui: &mut egui::Ui, room: egui::Rect, rail: egui::Rect, header_has_search: bool) {
+        let place = PagePlace { room, rail, header_has_search };
+        // Live-reload boundaries: edits anywhere under the Extensions toolbar or page apply in place.
+        let toolbar: fn(&mut Self, &mut egui::Ui) = |this, ui| this.hot(ui, Self::extensions_toolbar);
+        self.scrolling_page(ui, place, egui::ScrollArea::vertical(), "extensions-page", toolbar, |this, ui| this.hot(ui, Self::extensions_body));
+    }
+
+    fn extensions_toolbar(&mut self, ui: &mut egui::Ui) {
+        self.extensions.toolbar(ui);
+    }
+
+    fn extensions_body(&mut self, ui: &mut egui::Ui) {
+        self.extensions.body(ui, self.backend.as_ref());
+    }
+
     /// Calls `part` through the live-reload table in a live build, and directly otherwise.
     fn hot(&mut self, ui: &mut egui::Ui, part: fn(&mut Self, &mut egui::Ui)) {
         #[cfg(feature = "live-ui-hotpatch")]
@@ -1480,7 +1487,7 @@ impl LauncherUi {
         part(self, ui);
     }
 
-    /// The shell every catalogue page shares (Apps and Nightly), so the pages behave the same
+    /// The shell every catalogue page shares (Apps, Nightly and Extensions), so the pages behave the same
     /// (Jeremy, 05/12): one place owns scrolling, the search, the toolbar's place and Back to top.
     /// A new page-level behaviour goes here, not into one page.
     ///

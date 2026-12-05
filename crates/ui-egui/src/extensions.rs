@@ -9,6 +9,16 @@ use crate::widgets;
 
 mod parts;
 
+/// The page's three views. Only Discover has a source today: the launcher does not install or
+/// track extensions, so Installed and Updates say so instead of showing a count.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Tab {
+    #[default]
+    Discover,
+    Installed,
+    Updates,
+}
+
 #[derive(Default)]
 pub(crate) struct Extensions {
     pending: Option<CatalogReply>,
@@ -23,12 +33,12 @@ pub(crate) struct Extensions {
     expanded_shelves: [bool; 2],
     detail: Option<(String, String)>,
     installed: Option<Vec<String>>,
-    pub(crate) installed_only: bool,
+    pub(crate) tab: Tab,
 }
 
 impl Extensions {
     pub fn browse_themes(&mut self) {
-        self.installed_only = false;
+        self.tab = Tab::Discover;
         self.filter.clear();
         self.publisher = None;
         self.host.clear();
@@ -96,63 +106,28 @@ impl Extensions {
         self.installed = Some(installed);
     }
 
-    fn filters(&mut self, ui: &mut Ui) {
-        ui.set_min_width(270.0);
-        ui.horizontal(|ui| {
-            ui.strong(tl!("Filters"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(tl!("Reset filters")).clicked() {
-                    self.filter.clear();
-                    self.kind.clear();
-                    self.host.clear();
-                    self.category.clear();
-                    self.publisher = None;
-                }
-            });
-        });
-        ui.add(egui::TextEdit::singleline(&mut self.filter).hint_text(tl!("Filter extensions"))).accessible_name(tl!("Filter extensions"));
-        let items = self.page.as_ref().and_then(|page| page.as_ref().ok()).map_or(&[][..], |page| page.items.as_slice());
-        let hosts: std::collections::BTreeSet<_> = items.iter().flat_map(|item| item.compatibility.iter().map(|c| c.host.as_str())).collect();
-        let categories: std::collections::BTreeSet<_> =
-            items.iter().filter_map(|item| item.details.category.as_deref()).filter(|s| !s.is_empty()).collect();
-        for (label, choices, value) in [(tl!("Works with"), hosts, &mut self.host), (tl!("Category"), categories, &mut self.category)] {
-            if choices.is_empty() {
-                continue;
-            }
-            ui.horizontal(|ui| {
-                let heading = ui.label(label);
-                let combo = egui::ComboBox::from_id_salt(label).selected_text(if value.is_empty() { tl!("All") } else { value.as_str() });
-                widgets::filter_dropdown(ui, combo, |ui| {
-                    let mut response = ui.selectable_value(value, String::new(), tl!("All"));
-                    for name in choices {
-                        response |= ui.selectable_value(value, name.to_owned(), name);
-                    }
-                    response
-                })
-                .response
-                .labelled_by(heading.id);
-            });
-        }
-        ui.label(tl!("Publisher"));
-        ui.horizontal(|ui| {
-            for (value, label) in [(None, tl!("All")), (Some(true), tl!("ArtCraft")), (Some(false), tl!("Community"))] {
-                ui.selectable_value(&mut self.publisher, value, label);
-            }
-        });
-        if ui.button(tl!("Done")).clicked() {
-            ui.close();
+    /// Whether the chosen tab has nothing behind it: Updates always, and Installed until a
+    /// backend reports what is installed. The page then says so instead of listing anything.
+    fn untracked(&self) -> bool {
+        match self.tab {
+            Tab::Discover => false,
+            Tab::Installed => self.installed.is_none(),
+            Tab::Updates => true,
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui, backend: &dyn Backend) {
-        let t = Tokens::get(ui.ctx());
+    /// The tabs and the catalog controls: the page's toolbar in the shared scrolling shell.
+    pub fn toolbar(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
-            let mut choices = vec![(false, widgets::Cell { label: tl!("Discover"), tip: tl!("Discover"), count: None })];
-            if let Some(installed) = &self.installed {
-                choices.push((true, widgets::Cell { label: tl!("Installed"), tip: tl!("Installed"), count: Some((installed.len(), None)) }));
-            }
-            widgets::cells(ui, &mut self.installed_only, &choices);
-            if ui.link("craft.ing ↗").clicked() {
+            // A count shows only when something reports it; no source means no number.
+            let installed = self.installed.as_ref().map(|installed| (installed.len(), None));
+            let choices = [
+                (Tab::Discover, widgets::Cell { label: tl!("Discover"), tip: tl!("Discover"), count: None }),
+                (Tab::Installed, widgets::Cell { label: tl!("Installed"), tip: tl!("Installed"), count: installed }),
+                (Tab::Updates, widgets::Cell { label: tl!("Updates"), tip: tl!("Updates"), count: None }),
+            ];
+            widgets::cells(ui, &mut self.tab, &choices);
+            if widgets::button(ui, "craft.ing ↗", widgets::Kind::Secondary, 0.0).clicked() {
                 widgets::open_external_link(ui.ctx(), MARKETPLACE);
             }
             if !cfg!(target_arch = "wasm32") {
@@ -183,8 +158,10 @@ impl Extensions {
                         })
                         .response
                         .accessible_name(tl!("All types"));
-                    if let Some(Ok(page)) = &self.page {
-                        let count = if self.installed_only { self.installed.as_ref().map(Vec::len) } else { page.total };
+                    if let Some(Ok(page)) = &self.page
+                        && !self.untracked()
+                    {
+                        let count = if self.tab == Tab::Installed { self.installed.as_ref().map(Vec::len) } else { page.total };
                         if let Some(count) = count {
                             ui.small(fmt(tl!("{count} extensions"), &[("count", &count.to_string())]));
                         }
@@ -192,7 +169,16 @@ impl Extensions {
                 });
             }
         });
+    }
+
+    /// The chosen tab's content, below the toolbar. The shell owns the scrolling.
+    pub fn body(&mut self, ui: &mut Ui, backend: &dyn Backend) {
         if cfg!(target_arch = "wasm32") {
+            return;
+        }
+        let t = Tokens::get(ui.ctx());
+        if self.untracked() {
+            ui.label(egui::RichText::new(tl!("The launcher lists extensions from craft.ing. It does not install or track them yet.")).color(t.muted));
             return;
         }
         self.load(ui.ctx(), backend);
@@ -222,14 +208,15 @@ impl Extensions {
                     self.publisher = None;
                 }
             });
+            ui.add_space(12.0);
         }
-        ui.add_space(if self.installed_only { 20.0 } else { 16.0 });
+        let installed_only = self.tab == Tab::Installed;
         let filter = self.filter.trim().to_lowercase();
         let visible: Vec<_> = page
             .items
             .iter()
             .filter(|p| {
-                (!self.installed_only || self.installed.as_ref().is_some_and(|ids| ids.contains(&p.path_slug)))
+                (!installed_only || self.installed.as_ref().is_some_and(|ids| ids.contains(&p.path_slug)))
                     && self.publisher.is_none_or(|official| official == p.details.official)
                     && (self.category.is_empty() || p.details.category.as_deref() == Some(self.category.as_str()))
                     && (self.host.is_empty() || p.compatibility.iter().any(|c| c.host.eq_ignore_ascii_case(&self.host)))
@@ -239,19 +226,17 @@ impl Extensions {
                         || p.compatibility.iter().any(|c| c.host.to_lowercase().contains(&filter)))
             })
             .collect();
-        let paging = self.offset > 0 || page.next_offset.is_some_and(|offset| offset > self.offset);
-        let h = ui.available_height() - if paging { 42.0 } else { 0.0 };
-        egui::ScrollArea::vertical().max_height(h.max(32.0)).id_salt("extension-list").show(ui, |ui| {
+        ui.scope(|ui| {
             ui.set_width(ui.available_width());
             if visible.is_empty() {
                 ui.label(tl!("No matching extensions"));
                 return;
             }
-            if (self.installed_only || self.list) && ui.available_width() >= 900.0 {
+            if (installed_only || self.list) && ui.available_width() >= 900.0 {
                 Self::listing_table(ui, &visible, &t, &mut self.detail);
                 return;
             }
-            if self.installed_only || self.list {
+            if installed_only || self.list {
                 for item in visible {
                     egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(16).show(ui, |ui| {
                         ui.set_width(ui.available_width());
@@ -510,125 +495,4 @@ impl Extensions {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use artcraft_launcher_core::extensions::{Listing, Publisher};
-    use artcraft_launcher_core::protocol::{Capabilities, Command, Event};
-    use egui_kittest::kittest::Queryable;
-
-    struct NoBackend;
-    impl Backend for NoBackend {
-        fn send(&mut self, _command: Command) {}
-        fn poll(&mut self) -> Vec<Event> {
-            Vec::new()
-        }
-        fn capabilities(&self) -> Capabilities {
-            Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
-        }
-        fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
-            None
-        }
-        fn now(&self) -> i64 {
-            0
-        }
-    }
-
-    fn listing(name: &str, slug: &str) -> Listing {
-        Listing {
-            details: Default::default(),
-            name: name.into(),
-            summary: String::new(),
-            namespace: Publisher { handle: "studio".into(), display_name: "Studio".into() },
-            path_slug: slug.into(),
-            compatibility: Vec::new(),
-        }
-    }
-
-    /// Serves two listings, then one, then an empty page that still names a next offset.
-    struct Paged(std::sync::Mutex<Vec<u32>>);
-    impl Backend for Paged {
-        fn send(&mut self, _command: Command) {}
-        fn poll(&mut self) -> Vec<Event> {
-            Vec::new()
-        }
-        fn capabilities(&self) -> Capabilities {
-            Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
-        }
-        fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
-            None
-        }
-        fn now(&self) -> i64 {
-            0
-        }
-        fn extension_catalog(&self, offset: u32) -> Result<CatalogReply, String> {
-            self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(offset);
-            let (items, next_offset) = match offset {
-                0 => (vec![listing("a", "a"), listing("b", "b")], Some(2)),
-                2 => (vec![listing("c", "c")], Some(3)),
-                _ => (Vec::new(), Some(3)),
-            };
-            let (tx, rx) = std::sync::mpsc::sync_channel(1);
-            tx.send(Ok(CatalogPage { items, next_offset, total: Some(3) })).map_err(|error| error.to_string())?;
-            Ok(rx)
-        }
-    }
-
-    #[test]
-    fn the_whole_catalog_loads_and_an_empty_page_ends_it() {
-        let backend = Paged(Default::default());
-        let mut extensions = Extensions::default();
-        let ctx = egui::Context::default();
-        for _ in 0..10 {
-            extensions.load(&ctx, &backend);
-        }
-        let names: Vec<_> = match &extensions.page {
-            Some(Ok(page)) => page.items.iter().map(|item| item.name.as_str()).collect(),
-            _ => Vec::new(),
-        };
-        assert_eq!(names, ["a", "b", "c"], "every page's listings are kept, in order");
-        let asked = backend.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        assert_eq!(*asked, [0, 2, 3], "loading stops at the empty page instead of asking again");
-    }
-
-    fn shown(list: bool, installed_only: bool) -> egui_kittest::Harness<'static, Extensions> {
-        let mut extensions = Extensions { list, installed_only, ..Default::default() };
-        extensions.fixture(
-            CatalogPage { items: vec![listing("Ink Brush", "ink-brush"), listing("Bad Slug", "..")], next_offset: None, total: Some(2) },
-            vec!["ink-brush".into(), "..".into()],
-        );
-        let mut harness = egui_kittest::Harness::builder()
-            .with_context_setup(crate::framework::install_headless)
-            .with_size(egui::vec2(400.0, 700.0))
-            .allow_missing_glyphs()
-            .build_ui_state(|ui, extensions: &mut Extensions| extensions.show(ui, &NoBackend), extensions);
-        harness.run_steps(3);
-        harness
-    }
-
-    #[test]
-    fn list_and_installed_rows_link_to_the_project_page_like_cards() {
-        for (list, installed_only) in [(false, false), (true, false), (false, true)] {
-            let mut harness = shown(list, installed_only);
-            let link = harness.query_all_by_label("craft.ing ↗ · Ink Brush").next();
-            assert!(link.is_some(), "list={list} installed_only={installed_only}");
-            if let Some(link) = link {
-                let rect = link.rect();
-                assert!(rect.max.x <= 400.0, "the link stays inside a narrow row: {rect:?}");
-                link.click_accesskit();
-            }
-            assert!(harness.query_all_by_label("craft.ing ↗ · Bad Slug").next().is_none(), "list={list} installed_only={installed_only}");
-            harness.step();
-            let opened_urls: Vec<_> = harness
-                .output()
-                .platform_output
-                .commands
-                .iter()
-                .filter_map(|command| match command {
-                    egui::OutputCommand::OpenUrl(open) => Some(open.url.as_str()),
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(opened_urls, ["https://craft.ing/studio/ink-brush"], "list={list} installed_only={installed_only}");
-        }
-    }
-}
+mod tests;

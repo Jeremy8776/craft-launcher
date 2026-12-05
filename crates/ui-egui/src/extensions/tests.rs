@@ -1,0 +1,157 @@
+//! Tests for the Extensions page: catalog loading, the tabs and the project links.
+use super::*;
+use artcraft_launcher_core::extensions::{Listing, Publisher};
+use artcraft_launcher_core::protocol::{Capabilities, Command, Event};
+use egui_kittest::kittest::Queryable;
+
+struct NoBackend;
+impl Backend for NoBackend {
+    fn send(&mut self, _command: Command) {}
+    fn poll(&mut self) -> Vec<Event> {
+        Vec::new()
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
+    }
+    fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+        None
+    }
+    fn now(&self) -> i64 {
+        0
+    }
+}
+
+fn listing(name: &str, slug: &str) -> Listing {
+    Listing {
+        details: Default::default(),
+        name: name.into(),
+        summary: String::new(),
+        namespace: Publisher { handle: "studio".into(), display_name: "Studio".into() },
+        path_slug: slug.into(),
+        compatibility: Vec::new(),
+    }
+}
+
+/// Serves two listings, then one, then an empty page that still names a next offset.
+struct Paged(std::sync::Mutex<Vec<u32>>);
+impl Backend for Paged {
+    fn send(&mut self, _command: Command) {}
+    fn poll(&mut self) -> Vec<Event> {
+        Vec::new()
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
+    }
+    fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+        None
+    }
+    fn now(&self) -> i64 {
+        0
+    }
+    fn extension_catalog(&self, offset: u32) -> Result<CatalogReply, String> {
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(offset);
+        let (items, next_offset) = match offset {
+            0 => (vec![listing("a", "a"), listing("b", "b")], Some(2)),
+            2 => (vec![listing("c", "c")], Some(3)),
+            _ => (Vec::new(), Some(3)),
+        };
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        tx.send(Ok(CatalogPage { items, next_offset, total: Some(3) })).map_err(|error| error.to_string())?;
+        Ok(rx)
+    }
+}
+
+#[test]
+fn the_whole_catalog_loads_and_an_empty_page_ends_it() {
+    let backend = Paged(Default::default());
+    let mut extensions = Extensions::default();
+    let ctx = egui::Context::default();
+    for _ in 0..10 {
+        extensions.load(&ctx, &backend);
+    }
+    let names: Vec<_> = match &extensions.page {
+        Some(Ok(page)) => page.items.iter().map(|item| item.name.as_str()).collect(),
+        _ => Vec::new(),
+    };
+    assert_eq!(names, ["a", "b", "c"], "every page's listings are kept, in order");
+    let asked = backend.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    assert_eq!(*asked, [0, 2, 3], "loading stops at the empty page instead of asking again");
+}
+
+/// The page as the shell draws it: the toolbar, then the chosen tab's content.
+fn page(ui: &mut Ui, extensions: &mut Extensions) {
+    extensions.toolbar(ui);
+    extensions.body(ui, &NoBackend);
+}
+
+fn shown(list: bool, installed_only: bool) -> egui_kittest::Harness<'static, Extensions> {
+    let tab = if installed_only { Tab::Installed } else { Tab::Discover };
+    let mut extensions = Extensions { list, tab, ..Default::default() };
+    extensions.fixture(
+        CatalogPage { items: vec![listing("Ink Brush", "ink-brush"), listing("Bad Slug", "..")], next_offset: None, total: Some(2) },
+        vec!["ink-brush".into(), "..".into()],
+    );
+    let mut harness = egui_kittest::Harness::builder()
+        .with_context_setup(crate::framework::install_headless)
+        .with_size(egui::vec2(400.0, 700.0))
+        .allow_missing_glyphs()
+        .build_ui_state(page, extensions);
+    harness.run_steps(3);
+    harness
+}
+
+#[test]
+fn list_and_installed_rows_link_to_the_project_page_like_cards() {
+    for (list, installed_only) in [(false, false), (true, false), (false, true)] {
+        let mut harness = shown(list, installed_only);
+        let link = harness.query_all_by_label("craft.ing ↗ · Ink Brush").next();
+        assert!(link.is_some(), "list={list} installed_only={installed_only}");
+        if let Some(link) = link {
+            let rect = link.rect();
+            assert!(rect.max.x <= 400.0, "the link stays inside a narrow row: {rect:?}");
+            link.click_accesskit();
+        }
+        assert!(harness.query_all_by_label("craft.ing ↗ · Bad Slug").next().is_none(), "list={list} installed_only={installed_only}");
+        harness.step();
+        let opened_urls: Vec<_> = harness
+            .output()
+            .platform_output
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                egui::OutputCommand::OpenUrl(open) => Some(open.url.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(opened_urls, ["https://craft.ing/studio/ink-brush"], "list={list} installed_only={installed_only}");
+    }
+}
+
+/// The native backend reports no installed extensions, so Installed and Updates still show as
+/// tabs but carry no count and list nothing: they say the launcher does not track them.
+#[test]
+fn installed_and_updates_show_without_a_source_and_say_nothing_is_tracked() {
+    let note = "The launcher lists extensions from craft.ing. It does not install or track them yet.";
+    let extensions = Extensions {
+        page: Some(Ok(CatalogPage { items: vec![listing("Ink Brush", "ink-brush")], next_offset: None, total: Some(1) })),
+        ..Default::default()
+    };
+    let mut harness = egui_kittest::Harness::builder()
+        .with_context_setup(crate::framework::install_headless)
+        .with_size(egui::vec2(900.0, 700.0))
+        .allow_missing_glyphs()
+        .build_ui_state(page, extensions);
+    harness.run_steps(3);
+    assert!(harness.query_by_label("Ink Brush").is_some(), "Discover lists the catalog");
+    assert!(harness.query_by_label(note).is_none(), "Discover has a source");
+    for tab in ["Installed", "Updates"] {
+        harness.get_by_label(tab).click();
+        harness.run_steps(3);
+        assert!(harness.query_by_label(note).is_some(), "{tab} says nothing is tracked");
+        assert!(harness.query_by_label("Ink Brush").is_none(), "{tab} lists nothing it cannot know");
+        assert!(harness.query_by_label("1 extensions").is_none(), "{tab} shows no count");
+    }
+    harness.get_by_label("Discover").click();
+    harness.run_steps(3);
+    assert!(harness.query_by_label("Ink Brush").is_some(), "Discover comes back");
+}
