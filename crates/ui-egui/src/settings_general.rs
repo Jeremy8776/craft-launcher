@@ -324,5 +324,23 @@ mod tests {
         harness.get_by_label("Hide community apps").click();
         harness.run();
         assert!(*harness.state(), "a click flips it on");
+        let node = harness.get_by_role_and_label(Role::Switch, "Hide community apps");
+        assert_eq!(node.accesskit_node().toggled(), Some(Toggled::True));
+    }
+
+    /// A disabled row ignores clicks (Settings disables the Developer Builds switch where builds
+    /// can't be verified).
+    #[test]
+    fn disabled_switch_row_ignores_clicks() {
+        let mut harness = Harness::new_ui_state(
+            |ui, on: &mut bool| {
+                ui.add_enabled_ui(false, |ui| switch_row(ui, on, "Discover nightly builds", ""));
+            },
+            false,
+        );
+        harness.run();
+        harness.get_by_label("Discover nightly builds").click();
+        harness.run();
+        assert!(!*harness.state());
     }
 }

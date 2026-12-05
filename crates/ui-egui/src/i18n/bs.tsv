@@ -830,3 +830,19 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	Extensions from other makers	Extensions from other makers
 	Coming later, once review and signing are in place.	Coming later, once review and signing are in place.
 	The launcher lists extensions from craft.ing. It does not install or track them yet.	The launcher lists extensions from craft.ing. It does not install or track them yet.
+	Network	Network
+	Proxy	Proxy
+	System	System
+	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.
+	Reset the launcher	Reset the launcher
+	Reset…	Reset…
+	This cannot be undone.	This cannot be undone.
+	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.
+	Settings were reset.	Settings were reset.
+	Settings were reset. The download cache was not cleared: {e}	Settings were reset. The download cache was not cleared: {e}
+	Diagnostics	Diagnostics
+	Platform	Platform
+	Unknown	Unknown
+	Before you reset, copy the settings file from the config folder.	Before you reset, copy the settings file from the config folder.
+	Copy diagnostics	Copy diagnostics
+	Diagnostics copied.	Diagnostics copied.

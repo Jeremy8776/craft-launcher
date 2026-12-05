@@ -185,7 +185,7 @@ impl LauncherUi {
                 self.settings_fonts(ui);
             }
             Extensions => self.settings_extensions(ui),
-            Advanced => self.settings_nightly(ui),
+            Advanced => self.settings_advanced(ui, host),
         }
     }
 
@@ -197,6 +197,10 @@ impl LauncherUi {
         }
         if self.settings_category == Agents {
             self.settings_agents_card(ui);
+            return;
+        }
+        if self.settings_category == Advanced {
+            self.settings_advanced_card(ui, host);
             return;
         }
         if self.settings_category == Extensions {
@@ -326,32 +330,6 @@ impl LauncherUi {
         }
         ui.set_min_height(height);
         close
-    }
-
-    /// Independent nightly discovery; the ordinary beta/RC filter stays in Updates.
-    fn settings_nightly(&mut self, ui: &mut Ui) {
-        sheet::panel(ui, tl!("Nightly builds"), |ui| {
-            // Moved here from the Nightly page header, which is now a toolbar only (04/12).
-            crate::nightly::nightly_intro(ui, &crate::theme::Tokens::get(ui.ctx()));
-            let mut enabled = self.settings.nightly_enabled;
-            // Where builds can't be verified yet, nothing is offered to download; a choice
-            // already on can still be turned off.
-            let available = self.nightly.available();
-            let interactive = available || enabled;
-            let switch = crate::toggle::Toggle::new(&mut enabled, tl!("Discover nightly builds (Developer Builds page)"));
-            let response = ui.add_enabled(interactive, switch);
-            if !available {
-                note(ui, tl!("Developer builds aren't available on this platform yet."));
-            }
-            if response.changed() {
-                if enabled {
-                    self.open_nightly_consent(response.id);
-                } else {
-                    self.act(crate::app::UiAction::NightlyConsent(false));
-                }
-            }
-            note(ui, tl!("Separate installs, settings and data. Turning this off keeps installed copies and their data."));
-        });
     }
 
     /// Where apps go and in what format, for the desktop builds that manage installs.
