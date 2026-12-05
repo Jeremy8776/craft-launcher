@@ -344,8 +344,8 @@ impl LauncherUi {
         }
         let updates = self.entries.iter().filter(|entry| self.toolbar_update_candidate(entry)).count();
         let compact = self.toolbar_row(ui, updates);
-        if compact {
-            self.toolbar_compact_row(ui, updates);
+        if compact || ui.ctx().content_rect().width() < 1200.0 {
+            self.toolbar_compact_row(ui, updates, compact);
         }
     }
 
@@ -441,10 +441,8 @@ impl LauncherUi {
                 return;
             }
             self.origin_tabs(ui);
-            ui.add_space(12.0);
-            // The table sorts by its headers, and has no lock (Jeremy, 05/12): its pinned rows
-            // follow the lock as it was left in the card view.
-            if self.settings.view == ViewMode::Grid {
+            if self.settings.view == ViewMode::Grid && ui.ctx().content_rect().width() >= 1200.0 {
+                ui.add_space(12.0);
                 self.sort_picker(ui);
             }
             // Hiding an app is only undone from here, so the way back to the hidden ones stays
@@ -883,12 +881,17 @@ impl LauncherUi {
         }
     }
 
-    /// The toolbar's second row on narrow windows when Update all would crowd the origin tabs.
-    fn toolbar_compact_row(&mut self, ui: &mut Ui, updates: usize) {
+    /// The second row places Sort on narrow windows, or Update all when crowded.
+    fn toolbar_compact_row(&mut self, ui: &mut Ui, updates: usize, compact: bool) {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
+            // Grid only, as on the main row: Table view sorts by its column headers at every
+            // width, and this picker has no caption for the Description or Publisher column.
+            if self.settings.view == ViewMode::Grid && ui.ctx().content_rect().width() < 1200.0 {
+                self.sort_picker(ui);
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if self.caps.manage_apps && updates > 0 {
+                if compact && self.caps.manage_apps && updates > 0 {
                     self.update_all_button(ui, updates);
                 }
             });
@@ -943,7 +946,7 @@ impl LauncherUi {
     /// its accessible name starts with the visible order, which is also its value. It writes the chosen key and
     /// direction directly (not through the action queue).
     pub(crate) fn sort_picker(&mut self, ui: &mut Ui) {
-        let wide = true;
+        let wide = ui.ctx().content_rect().width() >= 1200.0;
         // The Nightly page has no column headers, so it only ever takes one of this picker's orders.
         let current = if self.nightly.active { crate::nightly_sort::choice(&self.settings) } else { effective_sort(&self.settings) };
         let order = grid_sort_label(current);
@@ -1014,7 +1017,13 @@ impl LauncherUi {
     /// platform asks for one, instead of one prompt per app.
     fn update_all_button(&mut self, ui: &mut Ui, updates: usize) {
         if crate::bar::update_all_button(ui, updates).clicked() {
-            let ids: Vec<String> = self.entries.iter().filter(|e| self.toolbar_update_candidate(e)).map(|e| e.app.id.to_string()).collect();
+            // An app whose version is only being looked at is not updated to that version unasked.
+            let ids: Vec<String> = self
+                .entries
+                .iter()
+                .filter(|e| self.toolbar_update_candidate(e) && !self.previewing(e.app.id))
+                .map(|e| e.app.id.to_string())
+                .collect();
             if self.settings.updates_batched() {
                 self.act_command(Command::InstallAll { apps: ids });
             } else {
@@ -1752,7 +1761,7 @@ impl LauncherUi {
             };
         }
         // Once the pinned version is the installed one, the normal statuses (Open) take over again.
-        if let Some(artcraft_launcher_core::protocol::VersionTrack::Pinned(tag)) = self.settings.versions.get(entry.app.id)
+        if let artcraft_launcher_core::protocol::VersionTrack::Pinned(tag) = &self.version_track(entry.app.id)
             && entry.installed.as_ref().and_then(|i| i.version.as_ref()) != artcraft_launcher_core::version::parse(tag).as_ref()
         {
             // Checked by the backend, and an install of it would go ahead here.

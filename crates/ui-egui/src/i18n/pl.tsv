@@ -623,7 +623,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio winylu, szablonów i ci�
 	General	Ogólne
 	Storage	Pamięć masowa
 	Overview	Przegląd
-	Gallery	Galeria
+	Gallery	Gallery
 	Manage	Zarządzaj
 	Discover	Odkrywaj
 	View	Widok
@@ -713,13 +713,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio winylu, szablonów i ci�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Ustawienia kompilacji nightly
 	Build {id}	Kompilacja {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts

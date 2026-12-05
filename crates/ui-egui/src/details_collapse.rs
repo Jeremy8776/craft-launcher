@@ -25,9 +25,9 @@ use artcraft_launcher_core::status::AppStatus;
 
 /// How far the page scrolls while the hero gives way to the compact bar.
 pub(crate) const COLLAPSE_PX: f32 = 80.0;
-/// The compact bar: 16 px margins round one 40 px row, or two while a job runs.
+/// The wide compact bar has one row; the narrower bar always reserves two for actions.
 const BAR_H: f32 = 72.0;
-const BAR_WITH_JOB_H: f32 = 112.0;
+const COMPACT_BAR_H: f32 = 112.0;
 /// The wide card's bar with a download: the row, then an 8 px gap, the status line, 6 px and the
 /// progress bar, inside the same 16 px margins.
 const WIDE_BAR_WITH_JOB_H: f32 = 104.0;
@@ -67,7 +67,7 @@ impl Fold {
         let key = Id::unique("details-hero-height");
         let full = ui.ctx().data(|d| d.get_temp::<f32>(key)).unwrap_or(HERO_GUESS_H);
         let bar = if !crate::details_wide::mockup_layout(ui.ctx()) {
-            if entry.job.is_some() { BAR_WITH_JOB_H } else { BAR_H }
+            COMPACT_BAR_H
         } else if entry.job.is_some() || (entry.paused.is_some() && manage) {
             WIDE_BAR_WITH_JOB_H
         } else {
@@ -75,6 +75,18 @@ impl Fold {
         };
         Self { full, height: header_height(full, bar, offset), progress: collapse_progress(offset), area, key }
     }
+}
+
+/// Both headers are painted during the crossfade, but only the dominant one may take
+/// pointer or keyboard input or be exposed to assistive technology. The scroll position
+/// can remain between the two endpoints indefinitely. Apply opacity after disabling so
+/// the inactive header still paints at its intended crossfade opacity.
+fn fade_header(ui: &mut Ui, active: bool, opacity: f32) {
+    if !active {
+        ui.disable();
+        ui.ctx().accesskit_node_builder(ui.unique_id(), |node| node.set_hidden());
+    }
+    ui.set_opacity(opacity);
 }
 
 impl LauncherUi {
@@ -94,13 +106,14 @@ impl LauncherUi {
         let focused = ui.memory(|m| m.focused());
         let hero_close = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique("details-hero-close")));
         let bar_close = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique("details-bar-close")));
+        let bar_active = fold.progress >= 0.5;
         if fold.progress < 1.0 {
             // The hero lifts out of the top as the header shortens, and fades as the bar comes in.
             let lifted = Rect::from_min_size(rect.min - vec2(0.0, fold.full - fold.height), vec2(rect.width(), fold.full));
             let mut hero =
                 ui.new_child(egui::UiBuilder::new().id_salt("details-hero-full").max_rect(lifted).layout(egui::Layout::top_down(egui::Align::Min)));
             hero.set_clip_rect(clip);
-            hero.set_opacity(1.0 - fold.progress);
+            fade_header(&mut hero, !bar_active, 1.0 - fold.progress);
             self.details_hero(&mut hero, entry, details, t, around, true);
             let measured = hero.min_rect().height();
             if (measured - fold.full).abs() > 0.5 {
@@ -112,22 +125,21 @@ impl LauncherUi {
             let mut bar =
                 ui.new_child(egui::UiBuilder::new().id_salt("details-hero-bar").max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
             bar.set_clip_rect(clip);
-            bar.set_opacity(fold.progress);
+            fade_header(&mut bar, bar_active, fold.progress);
             if crate::details_wide::mockup_layout(ui.ctx()) {
                 self.wide_compact_bar(&mut bar, entry, t);
             } else {
                 self.compact_bar(&mut bar, entry, around, t);
             }
         }
-        let destination = if fold.progress >= 1.0 && focused.is_some() && focused == hero_close {
-            Some("details-bar-close")
-        } else if fold.progress <= 0.0 && focused.is_some() && focused == bar_close {
-            Some("details-hero-close")
-        } else {
-            None
-        };
-        if let Some(key) = destination
-            && let Some(id) = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique(key)))
+        // The inactive header stops accepting focus at the crossfade midpoint. Drawing
+        // only one header can also change its auto ID at an endpoint, so follow the
+        // currently active Close whenever either header owned focus before this draw.
+        let close_focused = focused.is_some() && (focused == hero_close || focused == bar_close);
+        let destination = if bar_active { "details-bar-close" } else { "details-hero-close" };
+        if close_focused
+            && let Some(id) = ui.ctx().data(|d| d.get_temp::<Id>(Id::unique(destination)))
+            && Some(id) != focused
         {
             ui.memory_mut(|m| m.request_focus(id));
         }
@@ -135,20 +147,18 @@ impl LauncherUi {
     }
 
     /// The header folded: the wordmark and the close and previous / next buttons, with the
-    /// running job's buttons on a second row.
+    /// primary or running-job actions on a second row.
     fn compact_bar(&mut self, ui: &mut Ui, entry: &AppEntry, around: (Option<&str>, Option<&str>), t: &Tokens) {
         egui::Frame::new().inner_margin(Margin::same(16)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 widgets::wordmark(ui, entry.app, 18.0);
-                self.hero_top_row(ui, around, t);
+                self.hero_top_row(ui, around, t, true);
             });
-            if entry.job.is_some() {
-                ui.horizontal(|ui| {
-                    let status = entry.status(self.platform, self.caps.manage_apps);
-                    self.actions_in(ui, entry, &status, ui.available_width(), crate::views::Place::Details)
-                });
-            }
+            ui.horizontal(|ui| {
+                let status = entry.status(self.platform, self.caps.manage_apps);
+                self.actions_in(ui, entry, &status, ui.available_width(), crate::views::Place::Details)
+            });
         });
     }
 
@@ -169,12 +179,7 @@ impl LauncherUi {
         widgets::wordmark(&mut left, entry.app, 18.0);
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
         right.spacing_mut().item_spacing.x = 10.0;
-        let close = widgets::glyph_button(&mut right, widgets::Glyph::Close, tl!("Close (Esc)"));
-        ui.ctx().data_mut(|d| d.insert_temp(Id::unique("details-bar-close"), close.id));
-        if close.clicked() {
-            self.detail = None;
-            self.detail_catalog_navigation = false;
-        }
+        self.details_close(&mut right, true);
         let Some((line, fraction)) = self.wide_bar_transfer(&mut right, entry, &status) else {
             self.hero_actions(&mut right, entry, &status);
             return;

@@ -232,7 +232,8 @@ fn menu_row(ui: &mut Ui, row: &Row, install_was_focused: bool, t: &Tokens) -> (b
         let layout = egui::Layout::right_to_left(egui::Align::Center);
         let mut slot = ui.new_child(egui::UiBuilder::new().max_rect(at).layout(layout));
         let label = crate::fmt(tl!("Install version {version}"), &[("version", &row.text)]);
-        let button = slot.add_enabled_ui(row.refusal.is_none(), |ui| widgets::sized_button(ui, tl!("Install"), &label, Kind::Primary, INSTALL_SIZE)).inner;
+        let button =
+            slot.add_enabled_ui(row.refusal.is_none(), |ui| widgets::sized_button(ui, tl!("Install"), &label, Kind::Primary, INSTALL_SIZE)).inner;
         let button = match &row.refusal {
             Some(why) => button.on_disabled_hover_text(why),
             None => button,

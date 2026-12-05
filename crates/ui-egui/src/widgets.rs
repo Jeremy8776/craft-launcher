@@ -1079,7 +1079,7 @@ fn styled_menu<R>(popup: egui::Popup<'_>, ctx: &egui::Context, add_contents: imp
     // Jeremy's mockup (03/12): a square card with a 1 px border, 8 px above and below the rows,
     // full-width rows whose text starts 20 px in, and full-width rules between groups.
     let frame = egui::Frame::popup(&ctx.global_style())
-        .fill(t.action_menu)
+        .fill(t.popover)
         .stroke(Stroke::new(1.0, t.line_strong))
         .corner_radius(CornerRadius::ZERO)
         .inner_margin(egui::Margin::symmetric(0, MENU_PAD_Y as i8));

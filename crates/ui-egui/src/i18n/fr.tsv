@@ -619,7 +619,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	General	Général
 	Storage	Stockage
 	Overview	Vue d’ensemble
-	Gallery	Galerie
+	Gallery	Gallery
 	Manage	Gérer
 	Discover	Découvrir
 	View	Affichage
@@ -709,13 +709,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Réglages des versions nightly
 	Build {id}	Version {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts

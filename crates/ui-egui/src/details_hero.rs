@@ -46,14 +46,15 @@ impl LauncherUi {
             // The close button first, so it stays first in the tab order.
             let close = row(area.right() - 172.0, area.right() - 20.0);
             let mut tools = ui.new_child(egui::UiBuilder::new().max_rect(close).layout(egui::Layout::left_to_right(egui::Align::Center)));
-            let tools_left = self.hero_top_row(&mut tools, around, t).left();
+            let tools_left = self.hero_top_row(&mut tools, around, t, false).left();
             let icon = Rect::from_min_size(pos2(area.left() + 28.0, mid - ICON / 2.0), vec2(ICON, ICON));
             if let Some(image) = crate::icons::app_image(ui.ctx(), entry.app.id, true) {
                 image.corner_radius(16).paint_at(ui, icon);
             }
             // The main button's place: left of the close button (and the arrows, when shown).
             let action = row(tools_left - 12.0 - 312.0, tools_left - 12.0);
-            let identity = Rect::from_min_max(icon.right_top() + vec2(20.0, 0.0), pos2((action.left() - 20.0).max(icon.right() + 60.0), icon.bottom()));
+            let identity =
+                Rect::from_min_max(icon.right_top() + vec2(20.0, 0.0), pos2((action.left() - 20.0).max(icon.right() + 60.0), icon.bottom()));
             let mut text = ui.new_child(egui::UiBuilder::new().max_rect(identity).layout(egui::Layout::top_down(egui::Align::Min)));
             widgets::wordmark(&mut text, entry.app, 24.0);
             text.label(tr_ctx(current(), entry.app.id, entry.app.tagline));
@@ -81,7 +82,7 @@ impl LauncherUi {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 widgets::hud(ui, tl!("App details"), t.faint);
-                self.hero_top_row(ui, around, t);
+                self.hero_top_row(ui, around, t, false);
             });
             self.hero_identity(ui, entry, details, &status, t, wide);
             ui.add_space(14.0);
@@ -120,18 +121,13 @@ impl LauncherUi {
 
     /// The close button and the previous / next pair, right-aligned in the hero's top row.
     /// Returns the rectangle the buttons take, so the caller can place what goes beside them.
-    pub(crate) fn hero_top_row(&mut self, ui: &mut Ui, around: (Option<&str>, Option<&str>), t: &Tokens) -> Rect {
+    pub(crate) fn hero_top_row(&mut self, ui: &mut Ui, around: (Option<&str>, Option<&str>), t: &Tokens, folded: bool) -> Rect {
         // Right to left: next, then previous, so they read as a pair before the close.
         // The wide card has the close button alone (Jeremy's mockup, 03/12): no keyboard shortcut
         // moves between apps, so the arrows stay on narrower cards.
         let around = if crate::details_wide::mockup_layout(ui.ctx()) { (None, None) } else { around };
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let close = widgets::glyph_button(ui, Glyph::Close, tl!("Close (Esc)"));
-            ui.ctx().data_mut(|d| d.insert_temp(Id::unique("details-hero-close"), close.id));
-            if close.clicked() {
-                self.detail = None;
-                self.detail_catalog_navigation = false;
-            }
+            self.details_close(ui, folded);
             if let (_, Some(next)) = around
                 && step_button(ui, false, tl!("Next app"), t)
             {
@@ -145,6 +141,17 @@ impl LauncherUi {
         })
         .response
         .rect
+    }
+
+    /// Remember each header's Close control so focus follows the interactive header.
+    pub(crate) fn details_close(&mut self, ui: &mut Ui, folded: bool) {
+        let close = widgets::glyph_button(ui, Glyph::Close, tl!("Close (Esc)"));
+        let key = if folded { "details-bar-close" } else { "details-hero-close" };
+        ui.ctx().data_mut(|d| d.insert_temp(Id::unique(key), close.id));
+        if close.clicked() {
+            self.detail = None;
+            self.detail_catalog_navigation = false;
+        }
     }
 
     /// The icon, name, headline and version line, with the main action button beside them when

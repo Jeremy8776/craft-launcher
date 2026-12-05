@@ -80,6 +80,16 @@ mod tests {
     }
 
     #[test]
+    fn the_custom_choice_follows_the_saved_card_order_and_puts_unlisted_apps_last() {
+        let (photo, film, grid) = (entry("photocraft", None), entry("filmcraft", None), entry("gridcraft", None));
+        let card_order = vec!["gridcraft".to_string(), "photocraft".to_string()];
+        let settings = crate::settings::Settings { sort: SortKey::Custom, card_order, ..Default::default() };
+        let mut list = vec![&photo, &film, &grid];
+        apply(&mut list, &settings);
+        assert_eq!(list.iter().map(|e| e.app.id).collect::<Vec<_>>(), ["gridcraft", "photocraft", "filmcraft"]);
+    }
+
+    #[test]
     fn newest_build_first_and_undated_builds_last_both_ways() {
         let (old, new, none) = (entry("photocraft", Some(1)), entry("filmcraft", Some(2)), entry("gridcraft", None));
         for descending in [true, false] {

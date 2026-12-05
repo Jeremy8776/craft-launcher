@@ -162,10 +162,8 @@ impl LauncherUi {
                 }
             }
             // Only where Install would download: an up-to-date app would be reinstalled.
-            let again = self.caps.manage_apps
-                && entry.ready
-                && entry.paused.is_none()
-                && matches!(status, AppStatus::Available | AppStatus::UpdateAvailable);
+            let again =
+                self.caps.manage_apps && entry.ready && entry.paused.is_none() && matches!(status, AppStatus::Available | AppStatus::UpdateAvailable);
             if again && widgets::button(ui, tl!("Download again"), Kind::Secondary, ACTION_W).clicked() {
                 self.act_command(Command::Cancel { app: id.to_string() });
                 self.install_app(id);

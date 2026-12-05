@@ -1288,7 +1288,10 @@ impl LauncherUi {
             );
             (Some(open), Some(install))
         } else {
-            (installed.then(|| button(ui, open_label, Kind::Secondary, width)), offer_install.then(|| button(ui, install_label, Kind::Primary, width)))
+            (
+                installed.then(|| button(ui, open_label, Kind::Secondary, width)),
+                offer_install.then(|| button(ui, install_label, Kind::Primary, width)),
+            )
         };
         if open.is_some_and(|open| open.clicked()) {
             self.act(UiAction::NightlyCommand(Command::Launch { app: entry.app.id.into(), args: Vec::new() }));
@@ -2902,10 +2905,23 @@ mod polish_tests {
     struct Host;
     impl crate::Host for Host {}
 
+    /// The page's one card, or its "…" button: both are named "More actions for {name}", as on an
+    /// Apps card, so the role tells them apart.
+    fn more_actions<'a>(harness: &'a Harness<'static, Option<LauncherUi>>, role: egui::accesskit::Role) -> egui_kittest::Node<'a> {
+        let mut found = harness.get_all_by_label_contains("More actions for").filter(|node| node.accesskit_node().role() == role);
+        let node = found.next().unwrap_or_else(|| panic!("a {role:?} named More actions for …"));
+        assert!(found.next().is_none(), "one {role:?} named More actions for …");
+        node
+    }
+
+    fn card<'a>(harness: &'a Harness<'static, Option<LauncherUi>>) -> egui_kittest::Node<'a> {
+        more_actions(harness, egui::accesskit::Role::Group)
+    }
+
     /// Opens the card's menu, where Show in folder and Uninstall… live, the keyboard way: focus
     /// the card, then Shift+F10.
     fn open_more_menu(harness: &mut Harness<'static, Option<LauncherUi>>) {
-        harness.get_by_label_contains("More actions for").focus();
+        card(harness).focus();
         harness.run_steps(2);
         harness.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::F10);
         harness.run_steps(3);
@@ -3130,8 +3146,11 @@ mod polish_tests {
         let card = Card { installed: Some(Some(EARLIER_SAME_DAY)), installable: Some(true), ..current() };
         let sent = Rc::new(RefCell::new(Vec::new()));
         let mut harness = page(560.0, ThemeChoice::Dark, card, sent);
-        // Same day, same short id: the exact version on hover tells the two builds apart.
-        hover_build_line(&mut harness, "Update available · Build f0e5170");
+        // Same day, same short id: the exact version on hover tells the two builds apart. The line
+        // no longer says "Update available": the Update button does (Jeremy, 05/12).
+        assert!(harness.query_by_label_contains("Update available").is_none());
+        harness.get_by_label("Update");
+        hover_build_line(&mut harness, "Build f0e5170");
         harness.get_by_label_contains(CURRENT);
         assert!(harness.query_by_label_contains(EARLIER_SAME_DAY).is_none(), "the offer names the available build");
         harness.state_mut().as_mut().unwrap().nightly.statuses.get_mut("photocraft").unwrap().stale = true;
@@ -3275,7 +3294,10 @@ mod polish_tests {
             .collect();
         cards.sort_by(|a, b| a.top().total_cmp(&b.top()).then_with(|| a.left().total_cmp(&b.left())));
         let [left, right, last] = cards[..] else { panic!("three app cards") };
-        assert!((right.left() - left.right() - 20.0).abs() <= 1.0 && (last.top() - right.bottom() - 20.0).abs() <= 1.0, "card gutters: {cards:?}");
+        // The same gutters as the Apps grid: the layout's gap between columns, the shared row gap
+        // between rows.
+        let row_gap = crate::card_parts::CARD_ROW_GAP;
+        assert!((right.left() - left.right() - 20.0).abs() <= 1.0 && (last.top() - right.bottom() - row_gap).abs() <= 1.0, "card gutters: {cards:?}");
         assert!((left.width() - right.width()).abs() <= 1.0 && (left.height() - right.height()).abs() <= 1.0);
         assert!((last.left() - left.left()).abs() <= 1.0 && (last.right() - left.right()).abs() <= 1.0);
     }
@@ -3389,35 +3411,41 @@ mod polish_tests {
     }
 
     #[test]
-    fn card_buttons_fill_the_rest_of_the_build_lines_row() {
-        // A first install: the build line, then Install filling the rest of the same row.
+    fn card_buttons_fill_the_action_row_under_the_build_line() {
+        // A first install, as on an Apps card (Jeremy, 05/12): the build line is on the
+        // publisher's line, and Install fills the action row under it.
         let card = Card { installed: None, installable: Some(true), ..current() };
         for width in [1180.0, 760.0] {
             let harness = page(width, ThemeChoice::Light, card.clone(), Rc::default());
             let line = harness.get_by_label_contains("Build f0e5170").rect();
+            let publisher = harness.get_by_label_contains("By ").rect();
             let install = harness.get_by_label("Install").rect();
-            assert!((line.center().y - install.center().y).abs() <= 2.0, "{width}: one row: {line:?} / {install:?}");
-            assert!(line.right() <= install.left() && install.left() - line.right() <= 13.0, "{width}: no gap between them: {line:?} / {install:?}");
-            assert!(install.width() > line.width() * 0.3, "{width}: Install takes the room the text leaves: {install:?} / {line:?}");
+            let group = more_actions(&harness, egui::accesskit::Role::Group).rect();
+            assert!(line.bottom() <= install.top(), "{width}: the build line is above Install: {line:?} / {install:?}");
+            assert!((line.center().y - publisher.center().y).abs() <= 2.0, "{width}: on the publisher's line: {line:?} / {publisher:?}");
+            assert!(publisher.right() <= line.left(), "{width}: to the right of the publisher: {publisher:?} / {line:?}");
+            assert!(install.width() > group.width() * 0.8, "{width}: Install fills the row: {install:?} / {group:?}");
         }
-        // An update: build line, Update, Open on one row; the two buttons split the rest evenly.
-        let card = Card { installed: Some(Some(OLDER)), installable: Some(true), ..current() };
-        let harness = page(1180.0, ThemeChoice::Light, card, Rc::default());
+        // An update: the build line is on the publisher's line too, and Open then Update share
+        // the whole action row in halves.
+        let installed = Card { installed: Some(Some(OLDER)), installable: Some(true), ..current() };
+        let harness = page(1180.0, ThemeChoice::Light, installed, Rc::default());
         let line = harness.get_by_label_contains("Build f0e5170").rect();
         let update = harness.get_by_label("Update").rect();
         let open = harness.get_by_label("Open").rect();
-        assert!((line.center().y - update.center().y).abs() <= 2.0 && (update.top() - open.top()).abs() <= 1.0, "one row");
-        assert!(line.right() <= update.left() && update.left() - line.right() <= 13.0, "no gap after the build line: {line:?} / {update:?}");
-        assert!(update.right() < open.left(), "Update, then Open: {update:?} / {open:?}");
+        let group = more_actions(&harness, egui::accesskit::Role::Group).rect();
+        assert!(line.bottom() <= open.top(), "the build line is above the buttons: {line:?} / {open:?}");
+        assert!((update.top() - open.top()).abs() <= 1.0 && open.right() <= update.left(), "Open, then Update, on one row: {open:?} / {update:?}");
         assert!((update.width() - open.width()).abs() <= 1.0, "an even split: {update:?} / {open:?}");
+        assert!(open.width() + update.width() > group.width() * 0.8, "the buttons fill the row: {open:?} {update:?} / {group:?}");
         // At a narrow card the buttons keep their even split and stay inside the card.
         let card = Card { installed: Some(Some(OLDER)), installable: Some(true), ..current() };
         let harness = page(1640.0, ThemeChoice::Light, card, Rc::default());
-        let group = harness.get_by_label_contains("More actions for").rect();
+        let group = more_actions(&harness, egui::accesskit::Role::Group).rect();
         let open = harness.get_by_label("Open").rect();
         let update = harness.get_by_label("Update").rect();
         assert!(
-            (update.width() - open.width()).abs() <= 1.0 && open.right() <= group.right() + 0.5,
+            (update.width() - open.width()).abs() <= 1.0 && update.right() <= group.right() + 0.5 && open.left() >= group.left() - 0.5,
             "inside the card: {update:?} {open:?} / {group:?}"
         );
     }
@@ -3452,6 +3480,41 @@ mod polish_tests {
         }
     }
 
+    /// Update all, joined to refresh as on Apps, starts one install per installed copy with a
+    /// newer build, each bound to the build its card shows. A copy that is current offers none.
+    #[test]
+    fn update_all_installs_the_newer_build_of_each_installed_copy() {
+        let sent: Commands = Rc::default();
+        let harness = page(1180.0, ThemeChoice::Dark, current(), sent.clone());
+        assert!(harness.query_by_label_contains("Update all").is_none(), "nothing to update");
+        let card = Card { installed: Some(Some(OLDER)), installable: Some(true), ..current() };
+        let mut harness = page(1180.0, ThemeChoice::Dark, card, sent.clone());
+        let (all, refresh) = (harness.get_by_label("Update all (1)").rect(), harness.get_by_label("Check for updates").rect());
+        assert!(
+            (all.top() - refresh.top()).abs() <= 1.0 && all.left() <= refresh.right() + 1.0 && all.right() >= refresh.left() - 1.0,
+            "joined to refresh"
+        );
+        harness.get_by_label("Update all (1)").click();
+        harness.run_steps(3);
+        let installs = sent.borrow().iter().filter(|cmd| matches!(cmd, Command::InstallOffer { app, .. } if app == "photocraft")).count();
+        assert_eq!(installs, 1, "one install, of the card's own offer: {:?}", sent.borrow());
+    }
+
+    /// Every Nightly card has the menu, so a card with no copy installed is a focus stop too: its
+    /// menu holds the links, and no Uninstall.
+    #[test]
+    fn a_card_with_nothing_installed_still_has_a_menu_with_its_links() {
+        let card = Card { installed: None, installable: Some(true), ..current() };
+        let mut harness = page(1180.0, ThemeChoice::Dark, card, Rc::default());
+        // The page footer has its own Website and GitHub links, so count the rows the menu adds.
+        let count = |harness: &Harness<'static, Option<LauncherUi>>, label: &str| harness.query_all_by_label(label).count();
+        let (websites, repositories) = (count(&harness, "Website"), count(&harness, "GitHub repository"));
+        open_more_menu(&mut harness);
+        assert_eq!(count(&harness, "Website"), websites + 1, "the menu adds a Website row");
+        assert_eq!(count(&harness, "GitHub repository"), repositories + 1, "the menu adds a repository row");
+        assert!(harness.query_by_label("Uninstall…").is_none() && harness.query_by_label("Show in folder").is_none());
+    }
+
     #[test]
     fn card_keeps_show_in_folder_and_uninstall_in_its_context_menu() {
         let sent: Commands = Rc::default();
@@ -3459,16 +3522,18 @@ mod polish_tests {
         harness.get_by_label("Open");
         assert!(harness.query_by_label("Show in folder").is_none(), "rarer actions stay out of the card row");
         assert!(harness.query_by_label("Uninstall…").is_none());
-        assert!(
-            harness
-                .query_all_by_role(egui::accesskit::Role::Button)
-                .all(|node| !node.accesskit_node().label().is_some_and(|label| label.starts_with("More actions for"))),
-            "no \"…\" button on Nightly cards"
-        );
-        harness.get_by_label_contains("More actions for").click();
+        // As on an Apps card, the "…" button opens the menu (Jeremy, 05/12) ...
+        more_actions(&harness, egui::accesskit::Role::Button).click();
+        harness.run_steps(3);
+        harness.get_by_label("Show in folder");
+        harness.key_press(egui::Key::Escape);
+        harness.run_steps(3);
+        assert!(harness.query_by_label("Show in folder").is_none(), "Escape closes the menu");
+        // ... and so does a right-click on the card, but not a primary click.
+        card(&harness).click();
         harness.run_steps(3);
         assert!(harness.query_by_label("Show in folder").is_none(), "a primary click on the card opens nothing");
-        harness.get_by_label_contains("More actions for").click_secondary();
+        card(&harness).click_secondary();
         harness.run_steps(3);
         harness.get_by_label("Show in folder").click();
         harness.run_steps(3);
@@ -3480,7 +3545,7 @@ mod polish_tests {
         harness.get_by_label("Uninstall developer build?");
         harness.key_press(egui::Key::Escape);
         harness.run_steps(3);
-        assert!(harness.get_by_label_contains("More actions for").accesskit_node().is_focused(), "focus returns to the card");
+        assert!(card(&harness).accesskit_node().is_focused(), "focus returns to the card");
         assert!(!sent.borrow().iter().any(|cmd| matches!(cmd, Command::Uninstall { .. })));
     }
 
@@ -3517,10 +3582,7 @@ mod polish_tests {
                         harness.key_press(cancel_key);
                         harness.run_steps(3);
                         assert!(harness.state().as_ref().unwrap().nightly.uninstall.is_none());
-                        assert!(
-                            harness.get_by_label_contains("More actions for").accesskit_node().is_focused(),
-                            "focus returns to the card whose menu opened the dialog"
-                        );
+                        assert!(card(&harness).accesskit_node().is_focused(), "focus returns to the card whose menu opened the dialog");
                         assert!(!sent.borrow().iter().any(|cmd| matches!(cmd, Command::Uninstall { .. })));
                         assert!(harness.state().as_ref().unwrap().nightly.entries.iter().any(|entry| entry.installed.is_some()));
                     }

@@ -589,7 +589,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	General	通用
 	Storage	存储
 	Overview	概览
-	Gallery	图库
+	Gallery	Gallery
 	Manage	管理
 	Discover	发现
 	View	视图
@@ -679,13 +679,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	每夜构建设置
 	Build {id}	构建 {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts

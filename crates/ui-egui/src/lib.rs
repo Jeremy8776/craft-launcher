@@ -56,6 +56,7 @@ mod sheet;
 pub mod theme;
 mod toggle;
 mod version_menu;
+mod version_preview;
 mod versions;
 mod views;
 mod widgets;

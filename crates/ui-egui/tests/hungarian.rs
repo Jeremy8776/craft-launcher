@@ -181,13 +181,9 @@ fn check_settings_layout() {
         let discord = h.get_by_label("Csatlakozás a Discordhoz").rect();
         assert!(screen.contains_rect(discord), "community links must be reachable by scrolling");
         let mut links = vec![discord];
-        let footer_top = h.get_by_label("Discord").rect().top();
         for label in ["Webhely", "GitHub", "X", "Instagram", "LinkedIn", "YouTube", "TikTok"] {
-            let candidates: Vec<_> = h
-                .query_all_by_label(label)
-                .map(|n| n.rect())
-                .filter(|r| r.top() >= discord.top() - 1.0 && r.bottom() <= footer_top && r.height() > 20.0)
-                .collect();
+            let candidates: Vec<_> =
+                h.query_all_by_label(label).map(|n| n.rect()).filter(|r| r.top() >= discord.top() - 1.0 && r.height() > 20.0).collect();
             assert_eq!(candidates.len(), 1, "{width}x{height}: settings link {label}: {candidates:?}");
             links.extend(candidates);
         }

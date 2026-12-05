@@ -621,7 +621,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრ�
 	General	ზოგადი
 	Storage	საცავი
 	Overview	მიმოხილვა
-	Gallery	გალერეა
+	Gallery	Gallery
 	Manage	მართვა
 	Discover	აღმოჩენა
 	View	ხედი
@@ -711,13 +711,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრ�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	ღამის აწყობების პარამეტრები
 	Build {id}	აწყობა {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts

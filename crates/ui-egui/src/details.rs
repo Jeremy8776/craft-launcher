@@ -261,7 +261,8 @@ impl LauncherUi {
                                 }
                                 tabs.extend([(Notes, tl!("Release notes"), 133.0), (Manage, tl!("Manage"), 93.0)]);
                                 let sizes: Vec<_> = tabs.iter().map(|&(_, _, width)| vec2(width, 34.0)).collect();
-                                let tabs: Vec<_> = tabs.into_iter().map(|(tab, label, _)| (tab, widgets::Cell { label, tip: label, count: None })).collect();
+                                let tabs: Vec<_> =
+                                    tabs.into_iter().map(|(tab, label, _)| (tab, widgets::Cell { label, tip: label, count: None })).collect();
                                 ui.horizontal_wrapped(|ui| {
                                     if crate::details_wide::mockup_layout(ui.ctx()) {
                                         // The mockup marks the chosen tab by its lighter fill alone.
@@ -306,13 +307,14 @@ impl LauncherUi {
             }
             _ => entry.release().map(std::slice::from_ref).unwrap_or_default(),
         };
-        if releases.is_empty() {
-            ui.label(tl!("No release published yet"));
-        }
         // An app whose nightlies install separately (the Nightly page) lists only its own
         // releases here, as its version dropdown does: the published list holds both.
         let separate = entry.app.has_separate_nightly_channel();
-        for release in releases.iter().filter(|r| !(separate && artcraft_launcher_core::release::separate_channel_nightly(r))) {
+        let shown: Vec<_> = releases.iter().filter(|r| !(separate && artcraft_launcher_core::release::separate_channel_nightly(r))).collect();
+        if shown.is_empty() {
+            ui.label(tl!("No release published yet"));
+        }
+        for release in shown {
             ui.heading(&release.tag);
             if let Some(at) = release.published_at {
                 ui.label(date_text(at));
@@ -473,7 +475,8 @@ impl LauncherUi {
         .collect::<Vec<_>>();
         let per_row = per_row.min(facts.len().max(1));
         for pair in facts.chunks(per_row) {
-            let boxes = ui.columns(per_row, |cols| {
+            // A last row with fewer facts shares the width among those it has, so no row ends in a hole.
+            let boxes = ui.columns(pair.len(), |cols| {
                 cols.iter_mut()
                     .zip(pair)
                     .map(|(col, (label, value, platforms))| {
@@ -542,6 +545,10 @@ impl LauncherUi {
                 let ink = theme::backdrop_ink(190);
                 let galley = widgets::hud_galley(ui, &caption, ink);
                 let caption_at = pos2(rect.center().x - galley.size().x / 2.0, pic.bottom() + 14.0);
+                // The caption is drawn, so it is named here: it is the only place that says which
+                // picture is showing, now that the Gallery behind shows them all at once.
+                let named = ui.interact(Rect::from_min_size(caption_at, galley.size()), Id::unique("lightbox-caption"), Sense::hover());
+                named.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &caption));
                 ui.painter().galley(caption_at, galley, ink);
 
                 if count > 1 {

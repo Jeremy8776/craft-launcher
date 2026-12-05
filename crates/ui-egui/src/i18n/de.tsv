@@ -621,7 +621,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio für Vinyl, Schablonen u
 	General	Allgemein
 	Storage	Speicher
 	Overview	Übersicht
-	Gallery	Galerie
+	Gallery	Gallery
 	Manage	Verwalten
 	Discover	Entdecken
 	View	Ansicht
@@ -711,13 +711,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio für Vinyl, Schablonen u
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Nightly-Einstellungen
 	Build {id}	Build {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts

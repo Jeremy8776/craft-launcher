@@ -609,7 +609,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Estúdio de vinil, estêncil e 
 	General	Geral
 	Storage	Armazenamento
 	Overview	Visão geral
-	Gallery	Galeria
+	Gallery	Gallery
 	Manage	Gerenciar
 	Discover	Descobrir
 	View	Visualização
@@ -699,13 +699,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	Estúdio de vinil, estêncil e 
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Configurações das compilações nightly
 	Build {id}	Compilação {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts

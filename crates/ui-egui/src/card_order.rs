@@ -111,7 +111,7 @@ impl CardPlace {
     }
 }
 
-/// The `Ui` a card is drawn in, filling its place. A ghost is drawn above the page, a little faded.
+/// The `Ui` a card is drawn in, filling its place. A ghost is drawn above the page.
 pub(crate) fn card_ui(ui: &mut Ui, id: &str, place: &CardPlace) -> Ui {
     let mut builder = egui::UiBuilder::new().id_salt(("card", id)).max_rect(place.rect).layout(egui::Layout::top_down(egui::Align::Min));
     if place.ghost {
@@ -203,7 +203,12 @@ impl LauncherUi {
             let rect = self.ghost_centre(ui, slot).map_or(slot, |centre| Rect::from_center_size(centre, slot.size()));
             // A strong outline marks the lifted card, on its own layer above the page.
             let lifted = egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("card-ghost"));
-            ui.ctx().layer_painter(lifted).rect_stroke(rect.expand(1.0), CornerRadius::ZERO, egui::Stroke::new(1.0, t.ink_strong), egui::StrokeKind::Outside);
+            ui.ctx().layer_painter(lifted).rect_stroke(
+                rect.expand(1.0),
+                CornerRadius::ZERO,
+                egui::Stroke::new(1.0, t.ink_strong),
+                egui::StrokeKind::Outside,
+            );
             rect
         } else {
             slot

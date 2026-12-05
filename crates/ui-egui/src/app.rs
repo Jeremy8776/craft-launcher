@@ -206,6 +206,9 @@ pub struct LauncherUi {
     /// While the Choose version dialog is open: its app and the choice it had before, put back
     /// unless the dialog's Install keeps the new one.
     pub(crate) version_before: Option<(String, artcraft_launcher_core::protocol::VersionTrack)>,
+    /// The app and version only being looked at in the details card (version_preview.rs). Never
+    /// part of `settings`.
+    pub(crate) version_preview: Option<(String, artcraft_launcher_core::protocol::VersionTrack)>,
     /// The `InstallChosen` last sent for an app, while its job runs or its download is paused, so
     /// Resume asks for the same release by name again rather than the track's.
     pub(crate) chosen_installs: std::collections::HashMap<String, Command>,
@@ -381,6 +384,7 @@ impl LauncherUi {
             version_lists: std::collections::HashMap::new(),
             version_requests: std::collections::HashSet::new(),
             version_before: None,
+            version_preview: None,
             chosen_installs: std::collections::HashMap::new(),
             launcher_job: None,
             restart_requested: false,
@@ -647,7 +651,13 @@ impl LauncherUi {
                 continue;
             }
             match action {
-                UiAction::Command(command) => self.backend.send(command.clone()),
+                UiAction::Command(command) => {
+                    // An install the person asked for keeps the version they were looking at.
+                    if let Command::Install { app } | Command::InstallChosen { app, .. } | Command::Replace { app, .. } = command {
+                        self.commit_version_preview(app);
+                    }
+                    self.backend.send(command.clone());
+                }
                 UiAction::NightlyCommand(command) => {
                     if matches!(command, Command::CheckForUpdates { force: true }) {
                         self.auto_update_attempted.retain(|(id, _)| !id.ends_with(":nightly"));
@@ -731,7 +741,7 @@ impl LauncherUi {
             kinds: self.settings.preferred_kinds.clone(),
             prereleases: self.settings.prereleases,
             nightly_enabled: false, // The stable backend never acquires nightly consent.
-            versions: self.settings.versions.clone(),
+            versions: self.backend_versions(),
             launcher_version: self.settings.launcher_version.clone(),
             simultaneous_downloads: self.settings.simultaneous_downloads,
             install_locations: self.settings.install_locations.clone(),
@@ -765,6 +775,8 @@ impl LauncherUi {
     pub(crate) fn open_versions(&mut self, id: &str) {
         self.version_lists.remove(id);
         self.version_requests.remove(id);
+        // The dialog edits the saved choice, so a look from the details card ends first.
+        self.version_preview = None;
         self.version_before = Some((id.to_string(), self.settings.versions.get(id).cloned().unwrap_or_default()));
         self.dialog = Some(Dialog::Versions(id.to_string()));
         self.request_versions(id);
@@ -1132,7 +1144,8 @@ impl LauncherUi {
         let to_update: Vec<(String, String)> = self
             .entries
             .iter()
-            .filter(|e| self.in_filter(e, Filter::Updates) && e.job.is_none() && !e.ready)
+            // A version only being looked at is not an update to install unasked.
+            .filter(|e| self.in_filter(e, Filter::Updates) && e.job.is_none() && !e.ready && !self.previewing(e.app.id))
             .filter_map(|e| {
                 let v = e.latest_label()?;
                 if self.auto_update_attempted.contains(&(e.app.id.to_string(), v.clone())) { None } else { Some((e.app.id.to_string(), v)) }
@@ -1273,19 +1286,24 @@ impl LauncherUi {
         // The footer (links, and check status while checking) stays at every width. 7a086ee hid it
         // on the wide layout outside Nightly and checks, so it only flashed up during a refresh;
         // Jeremy wants it kept (03/12), a departure from the v1.0 "no bottom bar on Ready" mockups.
-        let footer = egui::Panel::bottom("footer")
-            .frame(egui::Frame::new().fill(tokens.bg).inner_margin(egui::Margin::symmetric(footer_padding, 0)))
-            .exact_size(crate::views::FOOTER_H)
-            .resizable(false)
-            .show(ui, |ui| self.footer(ui))
-            .inner;
+        let footer = (!matches!(self.dialog, Some(Dialog::Settings)))
+            .then(|| {
+                egui::Panel::bottom("footer")
+                    .frame(egui::Frame::new().fill(tokens.bg).inner_margin(egui::Margin::symmetric(footer_padding, 0)))
+                    .exact_size(crate::views::FOOTER_H)
+                    .resizable(false)
+                    .show(ui, |ui| self.footer(ui))
+                    .inner
+            })
+            .flatten();
         egui::CentralPanel::default().frame(egui::Frame::new().fill(tokens.bg)).show(ui, |ui| {
             let room = ui.available_rect_before_wrap();
             let layout = crate::catalog_layout::CatalogLayout::new(room.width(), self.settings.icon_size);
             let settings_page = matches!(self.dialog, Some(Dialog::Settings));
             let width = if settings_page { layout.rail.min(1360.0) } else { layout.rail };
             let rail = egui::Rect::from_center_size(room.center(), egui::vec2(width, room.height()));
-            if !settings_page && !self.nightly.active && self.page == Page::Apps {
+            if !settings_page && !self.nightly.active && (self.page == Page::Apps || (self.page == Page::Extensions && !self.flags.extensions)) {
+                self.set_page(Page::Apps);
                 #[cfg(not(target_arch = "wasm32"))]
                 self.fonts.hidden();
                 self.apps_page(ui, room, rail, header_has_search);
@@ -1328,6 +1346,7 @@ impl LauncherUi {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.fonts.hidden();
                 ui.add_space(if library_page { if header_has_search { 24.0 } else { 12.0 } } else { 18.0 });
+                // Apps left above and Fonts returned. Respect the feature flag here too.
                 if self.page == Page::Extensions && self.flags.extensions {
                     self.extensions.show(ui, self.backend.as_ref());
                 }
@@ -1396,6 +1415,7 @@ impl LauncherUi {
 
     /// The shell every catalogue page shares (Apps and Nightly), so the pages behave the same
     /// (Jeremy, 05/12): one place owns scrolling, the search, the toolbar's place and Back to top.
+    /// A new page-level behaviour goes here, not into one page.
     ///
     /// The scroll area spans the whole panel (`room`), so its bar runs down the window's right
     /// edge from just under the header (Jeremy, 03/12), while the content keeps to the centred
@@ -1418,24 +1438,34 @@ impl LauncherUi {
             .scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
                 scroll.id_salt(key).auto_shrink(false).show(ui, |ui| {
                     let view_top = ui.clip_rect().top();
-                    let column = egui::Rect::from_min_size(egui::pos2(rail.left(), ui.cursor().top()), egui::vec2(rail.width(), f32::INFINITY));
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
-                        if !header_has_search {
-                            egui::Frame::new()
-                                .inner_margin(egui::Margin { left: 0, right: 0, top: 16, bottom: 0 })
-                                .show(ui, |ui| self.apps_search(ui, ui.available_width()));
-                        }
-                        let margin = egui::Margin { left: 0, right: 0, top: if header_has_search { 24 } else { 12 }, bottom: 0 };
-                        let band = egui::Frame::new().inner_margin(margin).show(ui, |ui| toolbar(self, ui));
-                        ui.add_space(18.0);
+                    let column = |left: f32, top: f32| egui::Rect::from_min_size(egui::pos2(left, top), egui::vec2(rail.width(), f32::INFINITY));
+                    // The search and the toolbar keep the rail's place in the window: they scroll
+                    // up with the content, but a table too wide for the window scrolls sideways
+                    // under them, so its controls stay in reach.
+                    let toolbar_bottom = ui
+                        .scope_builder(egui::UiBuilder::new().max_rect(column(rail.left(), ui.cursor().top())), |ui| {
+                            if !header_has_search {
+                                egui::Frame::new()
+                                    .inner_margin(egui::Margin { left: 0, right: 0, top: 16, bottom: 0 })
+                                    .show(ui, |ui| self.apps_search(ui, ui.available_width()));
+                            }
+                            let margin = egui::Margin { left: 0, right: 0, top: if header_has_search { 24 } else { 12 }, bottom: 0 };
+                            let band = egui::Frame::new().inner_margin(margin).show(ui, |ui| toolbar(self, ui));
+                            ui.add_space(18.0);
+                            band.response.rect.bottom()
+                        })
+                        .inner;
+                    // The content's rail is placed relative to the scroll content, not the window:
+                    // its x origin moves with horizontal scrolling (the narrow table can overflow).
+                    let left = ui.max_rect().left() + rail.left() - room.left();
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(column(left, ui.cursor().top())), |ui| {
                         // Both pages' card drags start, cancel and end here (`card_order`).
                         self.order_drag_escape(ui);
                         body(self, ui);
                         self.order_drag_release(ui);
-                        // The toolbar has scrolled out of sight above the visible part of the page.
-                        band.response.rect.bottom() <= view_top
-                    })
-                    .inner
+                    });
+                    // The toolbar has scrolled out of sight above the visible part of the page.
+                    toolbar_bottom <= view_top
                 })
             })
             .inner

@@ -622,7 +622,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	General	Általános
 	Storage	Tárhely
 	Overview	Áttekintés
-	Gallery	Galéria
+	Gallery	Gallery
 	Manage	Kezelés
 	Discover	Felfedezés
 	View	Nézet
@@ -712,13 +712,17 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	Downloading {name} {version}	Downloading {name} {version}
 	Nightly settings	Éjszakai buildek beállításai
 	Build {id}	Build {id}
-	List	List
-	Font	Font
-	Styles & source	Styles & source
-	Clear all	Clear all
-	{matched} of {total} fonts	{matched} of {total} fonts
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
 	Installed with	Installed with
 	Pinned to {version}	Pinned to {version}
 	Location	Location
 	Copy path	Copy path
 	Launch options	Launch options
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
