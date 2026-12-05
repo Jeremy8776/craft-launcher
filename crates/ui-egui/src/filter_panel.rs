@@ -25,7 +25,7 @@ pub(crate) fn button(ui: &mut Ui, active: usize, add_contents: impl FnOnce(&mut 
     let label = if active == 0 { tl!("Filters").to_owned() } else { format!("{} · {active}", tl!("Filters")) };
     let filters = widgets::button(ui, &label, Kind::Secondary, widgets::button_width(ui, &label, 90.0));
     let frame = egui::Frame::new().fill(t.sunken).stroke(egui::Stroke::new(1.0, t.line_strong)).corner_radius(2.0);
-    widgets::filter_popover_with_frame(&filters, Some((frame, GAP)), add_contents);
+    widgets::filter_popover(&filters, Some((frame, GAP)), add_contents);
     if active > 0 {
         ui.painter().rect_stroke(filters.rect, 0.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
     }

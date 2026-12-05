@@ -137,8 +137,9 @@ impl Extensions {
                     {
                         self.list = !self.list;
                     }
-                    let filters = widgets::button(ui, tl!("Filters"), widgets::Kind::Secondary, 88.0);
-                    widgets::filter_popover(&filters, |ui| self.filters(ui));
+                    let active =
+                        usize::from(self.publisher.is_some()) + [&self.host, &self.category, &self.filter].iter().filter(|v| !v.is_empty()).count();
+                    crate::filter_panel::button(ui, active, |ui| self.filters(ui));
                     let kinds: std::collections::BTreeSet<_> = self
                         .page
                         .as_ref()
