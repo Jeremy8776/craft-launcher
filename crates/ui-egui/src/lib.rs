@@ -56,6 +56,7 @@ pub mod settings;
 mod settings_agents;
 mod settings_appearance;
 mod settings_dialog;
+mod settings_extensions;
 #[cfg(not(target_arch = "wasm32"))]
 mod settings_fonts;
 mod settings_general;

@@ -184,11 +184,7 @@ impl LauncherUi {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.settings_fonts(ui);
             }
-            Extensions => sheet::panel(ui, tl!("Extensions"), |ui| {
-                if ui.link("craft.ing ↗").clicked() {
-                    widgets::open_external_link(ui.ctx(), "https://craft.ing");
-                }
-            }),
+            Extensions => self.settings_extensions(ui),
             Advanced => self.settings_nightly(ui),
         }
     }
@@ -201,6 +197,10 @@ impl LauncherUi {
         }
         if self.settings_category == Agents {
             self.settings_agents_card(ui);
+            return;
+        }
+        if self.settings_category == Extensions {
+            self.settings_extensions_card(ui);
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]

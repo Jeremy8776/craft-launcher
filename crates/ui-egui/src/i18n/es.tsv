@@ -829,3 +829,11 @@ stencilcraft	Vinyl, stencil and laser cut studio	Estudio de vinilo, plantillas y
 	The source couldn't be added: {error}	The source couldn't be added: {error}
 	The source couldn't be removed: {error}	The source couldn't be removed: {error}
 	{families} across {sources}	{families} across {sources}
+	Update extensions automatically	Update extensions automatically
+	Coming later. The launcher does not install or update extensions yet.	Coming later. The launcher does not install or update extensions yet.
+	Extra plugin folder	Extra plugin folder
+	Coming later. The launcher does not load plugins from a folder yet.	Coming later. The launcher does not load plugins from a folder yet.
+	Safety	Safety
+	Extensions from other makers	Extensions from other makers
+	Coming later, once review and signing are in place.	Coming later, once review and signing are in place.
+	The launcher lists extensions from craft.ing. It does not install or track them yet.	The launcher lists extensions from craft.ing. It does not install or track them yet.
