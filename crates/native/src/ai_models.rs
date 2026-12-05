@@ -32,15 +32,21 @@ fn chosen(store: &StoreFile) -> Option<&ModelFolder> {
     own.clone().find(|folder| folder.default).or_else(|| own.next())
 }
 
-/// The shared models folder, when the person has one and it is on this disk. `None` when no app
-/// has set one up yet, or the store cannot be read (a newer format, a broken file).
-pub fn shared_folder() -> Option<PathBuf> {
+/// The shared store as it is on disk now. `None` when no app has written one yet, or it cannot
+/// be read (a newer format, a broken file).
+pub(crate) fn read_store() -> Option<StoreFile> {
     let file = store_file(std::env::var_os(DIR_ENV).map(PathBuf::from), dirs::config_local_dir())?;
     // The store is small by its own rule; a larger file is not one, so it is not read.
     if std::fs::metadata(&file).ok()?.len() > craft_ai_core::store::MAX_STORE_BYTES as u64 {
         return None;
     }
-    let store = StoreFile::parse(&std::fs::read_to_string(&file).ok()?).ok()?;
+    StoreFile::parse(&std::fs::read_to_string(&file).ok()?).ok()
+}
+
+/// The shared models folder, when the person has one and it is on this disk. `None` when no app
+/// has set one up yet, or the store cannot be read (a newer format, a broken file).
+pub fn shared_folder() -> Option<PathBuf> {
+    let store = read_store()?;
     let folder = PathBuf::from(&chosen(&store)?.path);
     (folder.is_absolute() && folder.is_dir()).then_some(folder)
 }

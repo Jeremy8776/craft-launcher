@@ -177,9 +177,7 @@ impl LauncherUi {
             }
             Storage => self.settings_storage(ui, host),
             Agents => self.settings_agents(ui),
-            AiConnections => sheet::panel(ui, tl!("AI connections"), |ui| {
-                note(ui, tl!("AI provider connections are not configurable in this build yet."));
-            }),
+            AiConnections => self.settings_ai_connections(ui, host),
             Fonts => {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.settings_fonts(ui);
@@ -197,6 +195,10 @@ impl LauncherUi {
         }
         if self.settings_category == Agents {
             self.settings_agents_card(ui);
+            return;
+        }
+        if self.settings_category == AiConnections {
+            self.settings_ai_connections_card(ui, host);
             return;
         }
         if self.settings_category == Advanced {

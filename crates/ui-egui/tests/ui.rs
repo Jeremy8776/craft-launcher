@@ -6981,7 +6981,9 @@ fn feature_flags_enable_extensions_ai_connections_and_themecraft_sync() {
     assert_eq!(h.query_all_by_label("Extensions").count(), 2, "Extensions appears in both Top Bar and Settings sidebar");
     h.get_by_label("AI connections").click();
     h.run_steps(4);
-    h.get_by_label("AI provider connections are not configurable in this build yet.");
+    // No shell here reads the store: the page says nothing is saved, and its controls are off.
+    h.get_by_label("No AI connection is saved yet.");
+    assert!(h.get_by_label("Add connection").accesskit_node().is_disabled(), "Add connection has no feature behind it yet");
 
     h.get_by_label("Appearance").click();
     h.run_steps(4);

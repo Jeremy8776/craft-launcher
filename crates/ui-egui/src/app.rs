@@ -106,6 +106,11 @@ pub trait Host {
     fn open_runtime_folder(&mut self, _folder: crate::RuntimeFolder) -> Result<(), String> {
         Err("not supported here".into())
     }
+    /// The saved AI connections, for Settings > AI connections. `None` where the shell cannot read
+    /// them (the web build). Asked while Settings draws, so it must be quick.
+    fn ai_connections(&mut self) -> Option<artcraft_launcher_core::ai_connections::AiConnections> {
+        None
+    }
     /// What Settings > Storage shows, for the installed `apps` (id and location) and the folder
     /// new apps go in. `None` where the shell cannot measure (the web build).
     fn storage(&mut self, _apps: &[(String, String)], _apps_folder: Option<&str>) -> Option<crate::Storage> {
