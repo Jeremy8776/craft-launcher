@@ -3,8 +3,9 @@
 //! client, and the "MCP config preview" card beside them (Jeremy's design, 05/12).
 //!
 //! Invariants: the switch is the person's consent (off: no agent reaches any app, and the entries
-//! added here are removed). The page lists only the clients the backend can add the gateway to,
-//! and shows nothing the launcher does not know: no address, transport or per-app access.
+//! added here are removed). "Agent apps" lists only the clients found on this computer, and one
+//! that is not found but still has our entry, so the entry can be removed. The page shows nothing
+//! the launcher does not know: no address, transport or per-app access.
 
 use artcraft_launcher_core::mcp_config::{McpConfigFormat, mcp_config};
 use artcraft_launcher_core::protocol::{Command, McpClient, McpClientState};
@@ -12,7 +13,7 @@ use egui::{RichText, Ui, vec2};
 
 use crate::app::LauncherUi;
 use crate::i18n::fmt;
-use crate::settings_dialog::{context_card, note, setting_row, stacked_row};
+use crate::settings_dialog::{context_card, note, stacked_row};
 use crate::settings_general::{card_scroll, row_divider, rows_card, switch_row};
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind};
@@ -77,8 +78,15 @@ impl LauncherUi {
         ui.add_space(10.0);
         rows_card(ui, |ui| {
             card_scroll(ui, "agent-apps", CLIENTS_SHOWN * CLIENT_ROW_H, |ui| {
-                for client in &agents.clients {
+                let mut found = false;
+                for client in agents.clients.iter().filter(|c| c.installed || c.added) {
+                    found = true;
                     self.client_row(ui, client, agents.gateway_found);
+                }
+                if !found {
+                    ui.add_space(18.0);
+                    note(ui, tl!("No supported AI app was found on this computer."));
+                    ui.add_space(18.0);
                 }
             });
             if let Some(gateway) = agents.gateway.as_deref() {
@@ -99,14 +107,6 @@ impl LauncherUi {
                 });
             }
         });
-        ui.add_space(24.0);
-        ui.label(widgets::heading(tl!("App access"), 15.0, t.ink));
-        ui.add_space(10.0);
-        rows_card(ui, |ui| {
-            let help = tl!("Every installed Craft app that agents can work with. An app you install later joins the list.");
-            let title = fmt(tl!("Apps agents can reach: {count}"), &[("count", &agents.apps.to_string())]);
-            setting_row(ui, &title, help, |_, _| {});
-        });
         ui.add_space(14.0);
     }
 
@@ -122,13 +122,8 @@ impl LauncherUi {
             ui.spacing_mut().item_spacing.y = 2.0;
             ui.add_space(18.0);
             ui.strong(&c.name);
-            let (state, ink) = if c.added {
-                (tl!("Added"), t.accent_ink)
-            } else if c.installed {
-                (tl!("Installed"), t.muted)
-            } else {
-                (tl!("Not installed"), t.muted)
-            };
+            // A client that is listed is installed, or has our entry left from when it was.
+            let (state, ink) = if c.added { (tl!("Added"), t.accent_ink) } else { (tl!("Installed"), t.muted) };
             ui.label(RichText::new(state).size(12.0).color(ink));
         });
         line.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

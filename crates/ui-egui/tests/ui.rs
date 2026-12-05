@@ -6237,8 +6237,9 @@ fn ai_agents_switch_and_client_buttons_send_their_commands() {
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     open_settings_category(&mut h, "AI agents");
-    h.get_all_by_label("Apps agents can reach: 3").next().unwrap().scroll_to_me();
+    h.get_by_label("Other clients").scroll_to_me();
     h.run_steps(6);
+    assert!(h.query_by_label("LM Studio").is_none(), "a client that isn't on this computer isn't listed");
     snapshot(&mut h, "settings-ai-agents");
     // Other clients: the configuration in each format, copied with a note saying so.
     for label in ["Copy JSON", "Copy for VS Code", "Copy for Codex (TOML)"] {
@@ -6335,7 +6336,7 @@ fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     open_settings_category(&mut h, "AI agents");
-    h.get_all_by_label("Apps agents can reach: 2").next().unwrap().scroll_to_me();
+    h.get_by_label("Agent apps").scroll_to_me();
     h.run_steps(6);
     assert_eq!(h.query_all_by_label("Add").count(), 0, "nothing to add without the gateway");
     h.get_by_label("Remove").click();
