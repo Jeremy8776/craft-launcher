@@ -12,7 +12,7 @@ use egui::{RichText, Ui, vec2};
 
 use crate::app::LauncherUi;
 use crate::i18n::fmt;
-use crate::settings_dialog::{context_card, note, setting_row};
+use crate::settings_dialog::{context_card, note, setting_row, stacked_row};
 use crate::settings_general::{card_scroll, row_divider, rows_card, switch_row};
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind};
@@ -83,7 +83,8 @@ impl LauncherUi {
             });
             if let Some(gateway) = agents.gateway.as_deref() {
                 let help = tl!("Copy the configuration and paste it into the client's MCP settings.");
-                setting_row(ui, tl!("Other clients"), help, |ui, _| {
+                // Three buttons are wider than the half of the row a control gets: they go under.
+                stacked_row(ui, tl!("Other clients"), help, 14.0, |ui, _| {
                     for format in McpConfigFormat::ALL {
                         let label = match format {
                             McpConfigFormat::Json => tl!("Copy JSON"),
@@ -102,9 +103,9 @@ impl LauncherUi {
         ui.label(widgets::heading(tl!("App access"), 15.0, t.ink));
         ui.add_space(10.0);
         rows_card(ui, |ui| {
-            ui.add_space(18.0);
-            ui.label(fmt(tl!("Apps agents can reach: {count}"), &[("count", &agents.apps.to_string())]));
-            ui.add_space(18.0);
+            let help = tl!("Every installed Craft app that agents can work with. An app you install later joins the list.");
+            let title = fmt(tl!("Apps agents can reach: {count}"), &[("count", &agents.apps.to_string())]);
+            setting_row(ui, &title, help, |_, _| {});
         });
         ui.add_space(14.0);
     }
@@ -172,7 +173,7 @@ impl LauncherUi {
         }
     }
 
-    /// The card beside AI agents: the configuration Copy JSON copies, and how many apps it reaches.
+    /// The card beside AI agents: the configuration Copy JSON copies.
     pub(crate) fn settings_agents_card(&mut self, ui: &mut Ui) {
         context_card(ui, tl!("MCP config preview"), 0.0, |ui| {
             if let Some(gateway) = self.mcp_agents.gateway.as_deref() {
@@ -184,9 +185,9 @@ impl LauncherUi {
                 if widgets::button(ui, tl!("Copy JSON"), Kind::Secondary, ui.available_width()).clicked() {
                     ui.ctx().copy_text(snippet);
                 }
-                ui.separator();
+            } else {
+                note(ui, tl!("The configuration shows here while the Craft gateway is installed."));
             }
-            ui.label(fmt(tl!("Apps agents can reach: {count}"), &[("count", &self.mcp_agents.apps.to_string())]));
         });
     }
 }

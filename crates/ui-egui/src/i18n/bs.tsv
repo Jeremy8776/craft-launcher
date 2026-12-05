@@ -792,3 +792,5 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	Agent apps	Agent apps
 	MCP config preview	MCP config preview
 	Snippet copied by Copy JSON	Snippet copied by Copy JSON
+	Every installed Craft app that agents can work with. An app you install later joins the list.	Every installed Craft app that agents can work with. An app you install later joins the list.
+	The configuration shows here while the Craft gateway is installed.	The configuration shows here while the Craft gateway is installed.

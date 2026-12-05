@@ -73,17 +73,7 @@ fn row(ui: &mut Ui, label: &str, control_width: f32, add: &mut dyn FnMut(&mut Ui
 pub(crate) fn setting_row(ui: &mut Ui, label: &str, helper: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
     let width = ui.available_width();
     if width < 440.0 {
-        let start = ui.cursor().top();
-        ui.add_space(10.0);
-        let id = ui.strong(label).id;
-        note(ui, helper);
-        ui.add_space(6.0);
-        ui.horizontal_wrapped(|ui| control(ui, id));
-        ui.add_space(10.0);
-        let bottom = ui.cursor().top();
-        if bottom > start {
-            crate::settings_general::row_divider(ui, ui.max_rect().x_range(), start, bottom);
-        }
+        stacked_row(ui, label, helper, 10.0, control);
         return;
     }
     let (rect, _) = ui.allocate_exact_size(vec2(width, 62.0), egui::Sense::hover());
@@ -101,6 +91,22 @@ pub(crate) fn setting_row(ui: &mut Ui, label: &str, helper: &str, control: impl 
         ui.horizontal(|ui| control(ui, id));
     });
     crate::settings_general::row_divider(ui, rect.x_range(), rect.top(), rect.bottom());
+}
+
+/// A [`setting_row`] whose control is under its name and help at any width, for controls too wide
+/// to share the line with them. `pad` is the space above and below.
+pub(crate) fn stacked_row(ui: &mut Ui, label: &str, helper: &str, pad: f32, control: impl FnOnce(&mut Ui, egui::Id)) {
+    let start = ui.cursor().top();
+    ui.add_space(pad);
+    let id = ui.strong(label).id;
+    note(ui, helper);
+    ui.add_space(6.0);
+    ui.horizontal_wrapped(|ui| control(ui, id));
+    ui.add_space(pad);
+    let bottom = ui.cursor().top();
+    if bottom > start {
+        crate::settings_general::row_divider(ui, ui.max_rect().x_range(), start, bottom);
+    }
 }
 
 pub(crate) fn note(ui: &mut Ui, text: &str) {
