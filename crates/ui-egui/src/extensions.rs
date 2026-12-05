@@ -346,8 +346,8 @@ impl Extensions {
                                                     .family(crate::theme::mono())
                                                     .color(t.ink_strong),
                                             );
-                                            if let Some(star) = crate::icons::glyph("star") {
-                                                ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.warn));
+                                            if let Some(star) = crate::icons::glyph("star-filled") {
+                                                ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
                                             }
                                             let mut kind = item.details.kind.clone();
                                             if let Some(first) = kind.get_mut(..1) {

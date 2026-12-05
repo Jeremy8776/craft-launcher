@@ -1403,6 +1403,18 @@ impl LauncherUi {
                 ui.add_space(if library_page { if header_has_search { 24.0 } else { 12.0 } } else { 18.0 });
                 // Apps left above and Fonts returned. Respect the feature flag here too.
                 if self.page == Page::Extensions && self.flags.extensions {
+                    // Live-reload boundary: edits anywhere under the Extensions page apply in place.
+                    // Without it the patch builds but the running page keeps calling the old code.
+                    #[cfg(feature = "live-ui-hotpatch")]
+                    {
+                        type Show = fn(&mut crate::extensions::Extensions, &mut egui::Ui, &dyn artcraft_launcher_core::protocol::Backend);
+                        subsecond::HotFn::current(crate::extensions::Extensions::show as Show).call((
+                            &mut self.extensions,
+                            ui,
+                            self.backend.as_ref(),
+                        ));
+                    }
+                    #[cfg(not(feature = "live-ui-hotpatch"))]
                     self.extensions.show(ui, self.backend.as_ref());
                 }
             });

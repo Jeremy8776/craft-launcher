@@ -124,8 +124,8 @@ impl Extensions {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 let mut facts = Vec::new();
                 if let Some(rating) = item.details.rating_average {
-                    if let Some(star) = crate::icons::glyph("star") {
-                        ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.warn));
+                    if let Some(star) = crate::icons::glyph("star-filled") {
+                        ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
                     }
                     ui.label(format!("{rating:.1} ({})", item.details.review_count));
                     facts.push(String::new());
@@ -200,8 +200,8 @@ impl Extensions {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if let Some(rating) = item.details.rating_average {
                                 ui.label(format!("{rating:.1} ({})", item.details.review_count));
-                                if let Some(star) = crate::icons::glyph("star") {
-                                    ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.warn));
+                                if let Some(star) = crate::icons::glyph("star-filled") {
+                                    ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
                                 }
                             }
                             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
