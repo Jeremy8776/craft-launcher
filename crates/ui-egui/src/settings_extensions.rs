@@ -21,8 +21,8 @@ impl LauncherUi {
                 let help = tl!("Coming later. The launcher does not install or update extensions yet.");
                 switch_row(ui, &mut false, tl!("Update extensions automatically"), help);
                 let help = tl!("Coming later. The launcher does not load plugins from a folder yet.");
-                setting_row(ui, tl!("Extra plugin folder"), help, |ui, label| {
-                    widgets::button(ui, tl!("Browse…"), Kind::Secondary, 0.0).labelled_by(label);
+                setting_row(ui, tl!("Extra plugin folder"), help, |ui, _| {
+                    widgets::button(ui, tl!("Browse…"), Kind::Secondary, 0.0);
                 });
             });
         });

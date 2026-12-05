@@ -1267,10 +1267,10 @@ fn a_fresh_install_confirms_the_folder_and_configures_before_installing() {
     let (mut h, sent) = folder_harness(picked.clone());
     h.run_steps(8);
     open_settings_category(&mut h, "Storage");
-    h.get_by_label("Browse…").scroll_to_me();
+    h.get_all_by_label("Change").next().expect("the install folder's Change button").scroll_to_me();
     h.run_steps(4);
     *picked.borrow_mut() = Some("/Volumes/Craft Apps".into());
-    h.get_by_label("Browse…").click();
+    h.get_all_by_label("Change").next().expect("the install folder's Change button").click();
     h.run_steps(3);
     assert_eq!(h.state().as_ref().unwrap().settings.install_locations.root.as_deref(), Some("/Volumes/Craft Apps"));
     h.get_by_label("Done").click();
@@ -1450,9 +1450,9 @@ fn the_install_folder_fields_default_to_the_hosts_answer() {
     h.run_steps(8);
     // Settings' install folder starts at the host's default.
     open_settings_category(&mut h, "Storage");
-    h.get_by_label("Browse…").scroll_to_me();
+    h.get_all_by_label("Change").next().expect("the install folder's Change button").scroll_to_me();
     h.run_steps(4);
-    h.get_by_label("Browse…").click();
+    h.get_all_by_label("Change").next().expect("the install folder's Change button").click();
     h.run_steps(3);
     assert_eq!(initial.borrow().as_ref(), Some(&Some("/Applications".into())));
     h.get_by_label("Done").click();
@@ -1560,9 +1560,9 @@ fn settings_shows_a_default_folder_only_when_every_app_shares_it() {
         let (mut h, initial) = windows_package_harness(apps, vec![]);
         h.run_steps(8);
         open_settings_category(&mut h, "Storage");
-        h.get_by_label("Browse…").scroll_to_me();
+        h.get_all_by_label("Change").next().expect("the install folder's Change button").scroll_to_me();
         h.run_steps(4);
-        h.get_by_label("Browse…").click();
+        h.get_all_by_label("Change").next().expect("the install folder's Change button").click();
         h.run_steps(3);
         initial.take()
     };
@@ -7667,4 +7667,59 @@ fn back_to_top_shows_once_the_toolbar_has_scrolled_away_and_brings_it_back() {
     h.run_steps(30);
     assert_eq!(h.get_by_label("All apps").rect(), toolbar, "the page is back at its top");
     assert!(h.query_by_label("Back to top").is_none());
+}
+
+/// Settings > Extensions has no feature behind its controls yet, so each one is off and disabled.
+/// The card beside them still leads to the Extensions page.
+#[test]
+fn settings_extensions_controls_stay_off_until_a_feature_exists() {
+    use artcraft_launcher_core::protocol::FeatureFlags;
+    use egui::accesskit::{Role, Toggled};
+    let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    h.set_size(egui::vec2(1280.0, 820.0));
+    h.run_steps(4);
+    if let Some(ui) = h.state_mut().as_mut() {
+        ui.set_feature_flags(FeatureFlags { extensions: true, ai_connections: false, themecraft_sync: false });
+    }
+    h.run_steps(4);
+    open_settings_category(&mut h, "Extensions");
+    for label in ["Update extensions automatically", "Extensions from other makers"] {
+        let switch = h.get_by_role_and_label(Role::Switch, label);
+        assert!(switch.accesskit_node().is_disabled(), "{label} must not be switchable");
+        assert_eq!(switch.accesskit_node().toggled(), Some(Toggled::False), "{label} must read as off");
+    }
+    assert!(h.get_by_label("Browse…").accesskit_node().is_disabled(), "no plugin folder can be chosen yet");
+    h.get_by_label("Open Extensions").click();
+    h.run_steps(4);
+    assert_eq!(h.state().as_ref().unwrap().page(), artcraft_launcher_ui_egui::Page::Extensions);
+}
+
+/// Reset the launcher asks first: the first click and Cancel change nothing, Cancel takes the
+/// keyboard focus, and only the second click puts a setting back to its default.
+#[test]
+fn reset_the_launcher_asks_before_it_changes_a_setting() {
+    use egui::accesskit::Role;
+    let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    h.set_size(egui::vec2(1280.0, 820.0));
+    h.run_steps(4);
+    let default = Settings::default().hide_community_apps;
+    h.state_mut().as_mut().unwrap().settings.hide_community_apps = !default;
+    open_settings_category(&mut h, "Advanced");
+    let changed = |h: &Harness<'_, Option<LauncherUi>>| h.state().as_ref().unwrap().settings.hide_community_apps != default;
+
+    h.get_by_label("Reset…").click();
+    h.run_steps(3);
+    assert!(changed(&h), "the first click only asks");
+    h.get_by_label("This cannot be undone.");
+    assert!(h.get_by_label("Cancel").accesskit_node().is_focused(), "focus goes to the safe answer");
+    h.get_by_label("Cancel").click();
+    h.run_steps(3);
+    assert!(changed(&h), "Cancel changes nothing");
+
+    h.get_by_label("Reset…").click();
+    h.run_steps(3);
+    h.get_by_role_and_label(Role::Button, "Reset").click();
+    h.run_steps(3);
+    assert!(!changed(&h), "the second click resets the setting");
+    h.get_by_label("Reset…");
 }

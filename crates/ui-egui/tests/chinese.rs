@@ -202,7 +202,7 @@ fn simplified_chinese_switches_persists_and_keeps_install_actions() {
         h.get_by_label_contains("No font for this language was found");
         h.get_by_role_and_label(egui::accesskit::Role::Button, "Updates").click();
         h.run_steps(3);
-        h.get_by_label("Notify me when an installed app has an update");
+        h.get_by_label("Check for updates");
         snapshot(&mut h, "settings-zh-CN-no-font");
         return;
     }
@@ -210,7 +210,7 @@ fn simplified_chinese_switches_persists_and_keeps_install_actions() {
     h.get_by_value("Simplified Chinese (简体中文)");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "更新").click();
     h.run_steps(3);
-    h.get_by_label("已安装应用有更新时通知我");
+    h.get_by_label("检查更新");
     snapshot(&mut h, "settings-zh-CN-dark");
     let settings = h.state().as_ref().unwrap().settings.clone();
     assert_eq!(settings.language, "zh-CN");

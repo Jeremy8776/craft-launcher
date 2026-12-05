@@ -38,8 +38,8 @@ impl LauncherUi {
         ui.add_space(10.0);
         rows_card(ui, |ui| {
             let help = tl!("Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.");
-            setting_row(ui, tl!("Proxy"), help, |ui, label| {
-                ui.label(tl!("System")).labelled_by(label);
+            setting_row(ui, tl!("Proxy"), help, |ui, _| {
+                ui.label(tl!("System"));
             });
         });
         ui.add_space(24.0);
@@ -91,9 +91,9 @@ impl LauncherUi {
         } else {
             tl!("Puts every setting back to its default and clears the download cache. Installed apps and your files stay.")
         };
-        setting_row(ui, tl!("Reset the launcher"), help, |ui, label| {
+        setting_row(ui, tl!("Reset the launcher"), help, |ui, _| {
             if !asking {
-                next = widgets::button(ui, tl!("Reset…"), Kind::Secondary, 0.0).labelled_by(label).clicked();
+                next = widgets::button(ui, tl!("Reset…"), Kind::Secondary, 0.0).clicked();
                 return;
             }
             // Right to left: Reset is at the edge, Cancel before it.
