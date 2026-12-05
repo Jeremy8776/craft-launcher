@@ -48,12 +48,39 @@ pub(crate) fn rows_card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
     egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(19, 4)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 0.0;
+        let key = egui::Id::unique("rows-card-top");
+        let top = ui.cursor().top();
+        let outer = ui.ctx().data_mut(|d| {
+            let outer = d.get_temp::<f32>(key);
+            d.insert_temp(key, top);
+            outer
+        });
         body(ui);
+        // Put back what an enclosing card stored, so a card inside a card does not confuse it.
+        ui.ctx().data_mut(|d| match outer {
+            Some(top) => {
+                d.insert_temp(key, top);
+            }
+            None => d.remove::<f32>(key),
+        });
     });
 }
 
-/// A row that is one switch: title and helper at the left, the track at the right, a hairline
-/// under it. `helper` may be empty.
+/// The hairline that separates a row from its neighbour. Inside a [`rows_card`] it is drawn above
+/// every row but the first, so the last row has no line between it and the card's own border
+/// (Jeremy, 05/12). Outside a card it stays under the row, as before.
+pub(crate) fn row_divider(ui: &Ui, x: egui::Rangef, top: f32, bottom: f32) {
+    let stroke = egui::Stroke::new(1.0, Tokens::get(ui.ctx()).table_divider);
+    let y = match ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("rows-card-top"))) {
+        Some(card_top) if top > card_top + 0.5 => top,
+        Some(_) => return,
+        None => bottom,
+    };
+    ui.painter().hline(x, y, stroke);
+}
+
+/// A row that is one switch: title and helper at the left, the track at the right, and the
+/// [`row_divider`]. `helper` may be empty.
 pub(crate) fn switch_row(ui: &mut Ui, on: &mut bool, title: &str, helper: &str) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let width = ui.available_width();
@@ -81,7 +108,7 @@ pub(crate) fn switch_row(ui: &mut Ui, on: &mut bool, title: &str, helper: &str) 
         }
         let track = egui::Rect::from_min_size(egui::pos2(rect.right() - toggle::TRACK.x, rect.center().y - toggle::TRACK.y / 2.0), toggle::TRACK);
         toggle::paint_track(ui, &response, track, state, &t);
-        ui.painter().hline(rect.x_range(), rect.bottom(), egui::Stroke::new(1.0, t.table_divider));
+        row_divider(ui, rect.x_range(), rect.top(), rect.bottom());
     }
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }

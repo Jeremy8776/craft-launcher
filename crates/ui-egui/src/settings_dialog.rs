@@ -72,7 +72,7 @@ fn row(ui: &mut Ui, label: &str, control_width: f32, add: &mut dyn FnMut(&mut Ui
 }
 
 /// A row of a settings card: its name and a line of help at the left, its control at the right
-/// (under them when the card is narrow), and a hairline below.
+/// (under them when the card is narrow), and the row divider (`settings_general::row_divider`).
 pub(crate) fn setting_row(ui: &mut Ui, label: &str, helper: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
     let width = ui.available_width();
     if width < 440.0 {
@@ -85,7 +85,7 @@ pub(crate) fn setting_row(ui: &mut Ui, label: &str, helper: &str, control: impl 
         ui.add_space(10.0);
         let bottom = ui.cursor().top();
         if bottom > start {
-            ui.painter().hline(ui.max_rect().x_range(), bottom, egui::Stroke::new(1.0, Tokens::get(ui.ctx()).table_divider));
+            crate::settings_general::row_divider(ui, ui.max_rect().x_range(), start, bottom);
         }
         return;
     }
@@ -103,7 +103,7 @@ pub(crate) fn setting_row(ui: &mut Ui, label: &str, helper: &str, control: impl 
     line.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.horizontal(|ui| control(ui, id));
     });
-    ui.painter().hline(rect.x_range(), rect.bottom(), egui::Stroke::new(1.0, Tokens::get(ui.ctx()).table_divider));
+    crate::settings_general::row_divider(ui, rect.x_range(), rect.top(), rect.bottom());
 }
 
 pub(crate) fn note(ui: &mut Ui, text: &str) {
