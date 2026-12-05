@@ -19,7 +19,7 @@ use crate::widgets::{self, Kind, human_bytes};
 const APP_ROW_H: f32 = 44.0;
 const APP_ROWS_SHOWN: f32 = 6.0;
 /// A row of "Storage locations".
-const LOCATION_ROW_H: f32 = 68.0;
+const LOCATION_ROW_H: f32 = 60.0;
 
 /// The disk new apps are installed on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -105,23 +105,35 @@ fn shown_id() -> egui::Id {
     egui::Id::unique("settings-storage-shown")
 }
 
-/// A row of "Storage locations": a name, a path in the monospace face, a line of help, and its
-/// buttons at the right.
+/// A row of "Storage locations": a name, its folder on a plate of its own in the monospace face,
+/// and its buttons at the right. `help` is the hover text of the folder; a row has no help line.
 fn location_row(ui: &mut Ui, name: &str, path: &str, help: &str, buttons: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), LOCATION_ROW_H), egui::Sense::hover());
     let mut line = ui.new_child(egui::UiBuilder::new().id_salt(name).max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
     buttons(&mut line);
+    line.add_space(8.0);
     line.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
-        ui.add_space(if help.is_empty() { 14.0 } else { 7.0 });
+        ui.spacing_mut().item_spacing.y = 5.0;
+        ui.add_space(8.0);
         ui.strong(name);
-        ui.add(egui::Label::new(RichText::new(path).monospace().size(12.0).color(t.muted)).truncate());
+        let plate = egui::Frame::new().fill(t.sunken).stroke(egui::Stroke::new(1.0, t.line)).inner_margin(egui::Margin::symmetric(8, 3));
+        let shown = plate.show(ui, |ui| ui.add(egui::Label::new(RichText::new(path).monospace().size(12.0).color(t.ink)).truncate())).inner;
         if !help.is_empty() {
-            ui.add(egui::Label::new(RichText::new(help).size(12.0).color(t.muted)).truncate());
+            shown.on_hover_text(help);
         }
     });
     row_divider(ui, rect.x_range(), rect.top(), rect.bottom());
+}
+
+/// The Open button of a "Storage locations" row. Returns why the folder could not be opened.
+fn open_button(ui: &mut Ui, name: &str, enabled: bool, open: impl FnOnce() -> Result<(), String>) -> Option<String> {
+    let label = fmt(tl!("Open {name}"), &[("name", name)]);
+    let button = ui.add_enabled_ui(enabled, |ui| widgets::labelled_button(ui, tl!("Open"), &label, Kind::Secondary, 76.0)).inner;
+    if !button.clicked() {
+        return None;
+    }
+    open().err().map(|e| fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]))
 }
 
 /// The used part of a disk as a bar, named for a screen reader by `caption`.
@@ -209,17 +221,22 @@ impl LauncherUi {
                     if custom.is_some() && widgets::button(ui, tl!("Use default"), Kind::Secondary, 110.0).clicked() {
                         self.settings.install_locations.root = None;
                     }
+                    let opened = open_button(ui, tl!("Installed apps"), apps_folder.is_some(), || {
+                        host.open_storage_folder(StorageFolder::Apps, apps_folder.as_deref())
+                    });
+                    failure = opened.or(failure.take());
                 });
             } else {
                 location_row(ui, tl!("Installed apps"), tl!("The system manages install locations here."), "", |_| {});
             }
             if let Some(storage) = &storage {
-                let help = if storage.cache_moving {
-                    tl!("Moving downloads…")
+                // A move in progress is said where the folder is: the folder is about to change.
+                let (path, help) = if storage.cache_moving {
+                    (tl!("Moving downloads…"), "")
                 } else {
-                    tl!("Change moves the downloads there, into a folder of the launcher's own.")
+                    (storage.cache_folder.as_str(), tl!("Change moves the downloads there, into a folder of the launcher's own."))
                 };
-                location_row(ui, tl!("Installer cache"), &storage.cache_folder, help, |ui| {
+                location_row(ui, tl!("Installer cache"), path, help, |ui| {
                     ui.add_enabled_ui(cache_free, |ui| {
                         // `None`: back to the default folder.
                         let mut target = None;
@@ -237,11 +254,8 @@ impl LauncherUi {
                             failure = Some(fmt(tl!("Couldn't move the downloads: {e}"), &[("e", &e)]));
                         }
                     });
-                    if widgets::button(ui, tl!("Open"), Kind::Secondary, 76.0).clicked()
-                        && let Err(e) = host.open_storage_folder(StorageFolder::Cache, None)
-                    {
-                        failure = Some(fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]));
-                    }
+                    let opened = open_button(ui, tl!("Installer cache"), true, || host.open_storage_folder(StorageFolder::Cache, None));
+                    failure = opened.or(failure.take());
                 });
                 // Shown, not moved: craft-ai owns this folder and has no way to move it yet.
                 if let Some(models) = &storage.models_folder {
@@ -251,11 +265,8 @@ impl LauncherUi {
                         models,
                         tl!("Model files the Craft apps share. Change the folder in an app's AI settings."),
                         |ui| {
-                            if widgets::button(ui, tl!("Open"), Kind::Secondary, 76.0).clicked()
-                                && let Err(e) = host.open_storage_folder(StorageFolder::Models, None)
-                            {
-                                failure = Some(fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]));
-                            }
+                            let opened = open_button(ui, tl!("Shared AI models"), true, || host.open_storage_folder(StorageFolder::Models, None));
+                            failure = opened.or(failure.take());
                         },
                     );
                 }
