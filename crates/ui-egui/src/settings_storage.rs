@@ -11,7 +11,7 @@ use egui::{RichText, Ui, vec2};
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
 use crate::settings_dialog::{context_card, note, setting_row};
-use crate::settings_general::{folder, row_divider, rows_card};
+use crate::settings_general::{ROWS_CARD_SIDE, folder, row_divider, rows_card};
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind, human_bytes};
 
@@ -312,43 +312,54 @@ impl LauncherUi {
                     ui.label(RichText::new(count).size(12.0).color(t.muted));
                 });
             }
-            egui::ScrollArea::vertical().id_salt("app-sizes").max_height(APP_ROWS_SHOWN * APP_ROW_H).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                for (app, bytes) in &sizes {
-                    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), APP_ROW_H), egui::Sense::hover());
-                    let mut line =
-                        ui.new_child(egui::UiBuilder::new().id_salt(app.id).max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
-                    if let Some(image) = crate::icons::app_image(line.ctx(), app.id, true) {
-                        line.add(image.fit_to_exact_size(vec2(24.0, 24.0)));
-                    }
-                    line.add_space(4.0);
-                    line.label(app.name);
-                    let job = self.entry(app.id).and_then(|entry| entry.job);
-                    let support = storage.app_moves.iter().find(|(id, _)| id == app.id).map_or(MoveSupport::No, |(_, support)| *support);
-                    let reason = if job.is_some() { Some(tl!("Wait until this app's current job has finished.")) } else { support.reason() };
-                    line.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.add_space(8.0);
-                        ui.add_enabled_ui(reason.is_none(), |ui| {
-                            let name = fmt(tl!("Move {name}"), &[("name", app.name)]);
-                            let button = widgets::labelled_button(ui, tl!("Move"), &name, Kind::Secondary, 76.0);
-                            if let Some(reason) = reason {
-                                button.clone().on_disabled_hover_text(reason);
-                            } else if let Some(hint) = support.hint() {
-                                button.clone().on_hover_text(hint);
-                            }
-                            if button.clicked()
-                                && let Some(folder) = host.pick_folder(None)
-                            {
-                                moves.push(Command::Move { app: app.id.to_owned(), folder });
-                            }
+            // The scroll bar sits at the card's edge: the list reaches into the card's side room,
+            // and the rows keep the card's own width. A child, so the card does not grow wider.
+            let rows_width = ui.available_width();
+            let mut reach = ui.available_rect_before_wrap();
+            reach.max.x += f32::from(ROWS_CARD_SIDE) - 4.0;
+            let mut list = ui.new_child(egui::UiBuilder::new().id_salt("app-sizes-reach").max_rect(reach));
+            egui::ScrollArea::vertical().id_salt("app-sizes").auto_shrink([false, true]).max_height(APP_ROWS_SHOWN * APP_ROW_H).show(
+                &mut list,
+                |ui| {
+                    ui.set_width(rows_width);
+                    for (app, bytes) in &sizes {
+                        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), APP_ROW_H), egui::Sense::hover());
+                        let mut line = ui.new_child(
+                            egui::UiBuilder::new().id_salt(app.id).max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)),
+                        );
+                        if let Some(image) = crate::icons::app_image(line.ctx(), app.id, true) {
+                            line.add(image.fit_to_exact_size(vec2(24.0, 24.0)));
+                        }
+                        line.add_space(4.0);
+                        line.label(app.name);
+                        let job = self.entry(app.id).and_then(|entry| entry.job);
+                        let support = storage.app_moves.iter().find(|(id, _)| id == app.id).map_or(MoveSupport::No, |(_, support)| *support);
+                        let reason = if job.is_some() { Some(tl!("Wait until this app's current job has finished.")) } else { support.reason() };
+                        line.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.add_space(8.0);
+                            ui.add_enabled_ui(reason.is_none(), |ui| {
+                                let name = fmt(tl!("Move {name}"), &[("name", app.name)]);
+                                let button = widgets::labelled_button(ui, tl!("Move"), &name, Kind::Secondary, 76.0);
+                                if let Some(reason) = reason {
+                                    button.clone().on_disabled_hover_text(reason);
+                                } else if let Some(hint) = support.hint() {
+                                    button.clone().on_hover_text(hint);
+                                }
+                                if button.clicked()
+                                    && let Some(folder) = host.pick_folder(None)
+                                {
+                                    moves.push(Command::Move { app: app.id.to_owned(), folder });
+                                }
+                            });
+                            ui.add_space(8.0);
+                            let size = if job == Some(JobPhase::Moving) { tl!("Moving…").to_owned() } else { human_bytes(*bytes) };
+                            ui.label(RichText::new(size).monospace().size(12.0).color(t.muted));
                         });
-                        ui.add_space(8.0);
-                        let size = if job == Some(JobPhase::Moving) { tl!("Moving…").to_owned() } else { human_bytes(*bytes) };
-                        ui.label(RichText::new(size).monospace().size(12.0).color(t.muted));
-                    });
-                    row_divider(ui, rect.x_range(), rect.top(), rect.bottom());
-                }
-            });
+                        row_divider(ui, rect.x_range(), rect.top(), rect.bottom());
+                    }
+                },
+            );
+            ui.advance_cursor_after_rect(egui::Rect::from_min_size(reach.min, vec2(rows_width, list.min_rect().height())));
         });
         for command in moves {
             self.act_command(command);

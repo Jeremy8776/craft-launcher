@@ -42,10 +42,13 @@ pub enum RuntimeFolder {
     Logs,
 }
 
+/// The room between a [`rows_card`]'s border and its rows, at each side.
+pub(crate) const ROWS_CARD_SIDE: i8 = 19;
+
 /// The box a group of [`setting_row`]s and [`switch_row`]s sits in.
 pub(crate) fn rows_card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());
-    egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(19, 4)).show(ui, |ui| {
+    egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(ROWS_CARD_SIDE, 4)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 0.0;
         let key = egui::Id::unique("rows-card-top");
