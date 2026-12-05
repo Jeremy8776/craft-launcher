@@ -241,6 +241,8 @@ pub struct LauncherUi {
     /// The MCP client just added here, which only loads the entry when it starts: Settings offers
     /// to restart it until that is done or the entry is removed.
     pub(crate) mcp_restart_offer: Option<artcraft_launcher_core::protocol::McpClient>,
+    /// The App access modal of Settings > AI agents, while it is open.
+    pub(crate) agent_access: Option<crate::settings_agents_access::AccessDraft>,
     pub(crate) caps: Capabilities,
     pub(crate) flags: FeatureFlags,
     pub(crate) platform: Option<Platform>,
@@ -424,6 +426,7 @@ impl LauncherUi {
             mcp_agents: McpAgents::default(),
             mcp_requested: false,
             mcp_restart_offer: None,
+            agent_access: None,
             caps,
             flags,
             platform,
