@@ -13,6 +13,7 @@ mod live_ui;
 mod logging;
 mod mock;
 mod motion;
+mod runtime_info;
 mod settings_file;
 #[cfg(target_os = "macos")]
 mod spaces;
@@ -835,6 +836,8 @@ struct DesktopHost {
     /// Settings asks once per app's package, and the macOS answer probes the disk. There are
     /// only a handful of distinct questions (format and architecture).
     default_folders: Vec<DefaultFolderAnswer>,
+    /// The folders Settings › General shows, worked out once: Settings asks on every frame.
+    runtime: Option<artcraft_launcher_ui_egui::Runtime>,
 }
 
 impl Host for DesktopHost {
@@ -912,6 +915,14 @@ impl Host for DesktopHost {
         artcraft_launcher_native::process::discord_url()
     }
 
+    fn runtime(&self) -> Option<artcraft_launcher_ui_egui::Runtime> {
+        self.runtime.clone()
+    }
+
+    fn open_runtime_folder(&mut self, folder: artcraft_launcher_ui_egui::RuntimeFolder) -> Result<(), String> {
+        runtime_info::open(folder)
+    }
+
     fn quit(&mut self) {
         self.quit = true;
     }
@@ -953,7 +964,7 @@ impl Launcher {
             system_theme: system_theme::Monitor::default(),
             ui: LauncherUi::new(&windowless, backend, Settings::default()),
             tray: None,
-            host: DesktopHost { tray: false, quit: false, default_folders: Vec::new() },
+            host: DesktopHost { tray: false, quit: false, default_folders: Vec::new(), runtime: runtime_info::runtime() },
             starts,
             windowless,
             run_again,

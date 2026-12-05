@@ -3343,7 +3343,7 @@ fn settings_link_to_discord() {
     h.get_by_label("Community");
     snapshot(&mut h, "settings-dark");
     h.get_by_label("Questions, ideas and news from the ArtCraft team");
-    h.get_by_label("Join the Discord");
+    h.get_by_label("Open Discord");
 }
 
 #[test]
@@ -3389,12 +3389,10 @@ fn links_to_the_website_github_and_each_apps_pages() {
     assert_eq!(h.query_all_by_label("Website").count(), 2, "the app link and suite footer link are both present");
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
-    // Settings › General › Community carries Website, GitHub and Discord.
+    // Settings › General › Community carries Discord.
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    for label in ["Website", "GitHub", "Join the Discord"] {
-        assert!(h.query_all_by_label(label).count() >= 1, "{label}");
-    }
+    h.get_by_label("Open Discord");
     // The table's … menu also has the app's website and GitHub repo.
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.run_steps(6);
@@ -3445,19 +3443,16 @@ fn links_open_the_right_pages() {
     // The always-visible catalog footer also reaches the suite website and Discord.
     assert_eq!(click_opens(&mut h, "Website").as_deref(), Some("https://getartcraft.com"));
     assert_eq!(click_opens(&mut h, "Discord").as_deref(), Some("https://discord.gg/artcraft"));
-    // Community and social links in Settings › General.
-    h.get_by_label("Settings").click();
-    h.run_steps(4);
-    assert_eq!(click_opens(&mut h, "Join the Discord").as_deref(), Some("https://discord.gg/artcraft"));
-    let github = all_opened(&mut h, "GitHub");
-    assert!(github.contains(&"https://github.com/storytold".to_string()), "{github:?}");
-    let sites = all_opened(&mut h, "Website");
-    assert_eq!(sites, vec!["https://getartcraft.com".to_string()], "{sites:?}");
+    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/storytold"));
     assert_eq!(click_opens(&mut h, "X").as_deref(), Some("https://x.com/get_artcraft"));
     assert_eq!(click_opens(&mut h, "YouTube").as_deref(), Some("https://www.youtube.com/@OfficialArtcraftStudios"));
     assert_eq!(click_opens(&mut h, "TikTok").as_deref(), Some("https://www.tiktok.com/@artcraft.studios"));
     assert_eq!(click_opens(&mut h, "Instagram").as_deref(), Some("https://www.instagram.com/officialartcraftstudios"));
     assert_eq!(click_opens(&mut h, "LinkedIn").as_deref(), Some("https://www.linkedin.com/company/artcraft-ai"));
+    // The Discord row in Settings › General.
+    h.get_by_label("Settings").click();
+    h.run_steps(4);
+    assert_eq!(click_opens(&mut h, "Open Discord").as_deref(), Some("https://discord.gg/artcraft"));
 }
 
 /// An asset URL can come straight from GitHub's release JSON; it must not reach the opener when
@@ -3498,7 +3493,7 @@ fn discord_link_opens_app_when_discord_is_installed() {
     h.run_steps(6);
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    assert_eq!(click_opens(&mut h, "Join the Discord").as_deref(), Some("discord://-/invite/artcraft"));
+    assert_eq!(click_opens(&mut h, "Open Discord").as_deref(), Some("discord://-/invite/artcraft"));
 }
 
 #[test]
@@ -3660,7 +3655,7 @@ fn the_current_desktop_setting_is_only_offered_where_the_os_has_desktops() {
     h.run_steps(6);
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    assert!(h.query_by_label("Show the window on the current desktop").is_none());
+    assert!(h.query_by_label("Open on the current desktop").is_none());
     // On by default for everyone; macOS shows it in Settings (DesktopHost::has_desktops).
     assert!(Settings::default().show_on_current_desktop);
 }

@@ -82,6 +82,15 @@ pub trait Host {
     fn discord_url(&self) -> &'static str {
         artcraft_launcher_core::catalog::DISCORD_URL
     }
+    /// Where the launcher runs from and keeps its files, for Settings › General. `None` where
+    /// there is nothing to show (the web build). Asked while Settings draws, so it must be quick.
+    fn runtime(&self) -> Option<crate::Runtime> {
+        None
+    }
+    /// Shows one of the launcher's own folders in the file manager.
+    fn open_runtime_folder(&mut self, _folder: crate::RuntimeFolder) -> Result<(), String> {
+        Err("not supported here".into())
+    }
     /// Quit the launcher for real (not just hide to the tray).
     fn quit(&mut self) {}
 }

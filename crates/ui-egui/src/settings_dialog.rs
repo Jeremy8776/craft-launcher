@@ -8,7 +8,7 @@ use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
-use crate::settings::{CheckEvery, Settings};
+use crate::settings::CheckEvery;
 use crate::sheet;
 use crate::theme::{self, ThemeChoice, Tokens};
 use crate::widgets::{self, Cell, Kind};
@@ -71,7 +71,9 @@ fn row(ui: &mut Ui, label: &str, control_width: f32, add: &mut dyn FnMut(&mut Ui
     }
 }
 
-fn appearance_row(ui: &mut Ui, label: &str, helper: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
+/// A row of a settings card: its name and a line of help at the left, its control at the right
+/// (under them when the card is narrow), and a hairline below.
+pub(crate) fn setting_row(ui: &mut Ui, label: &str, helper: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
     let width = ui.available_width();
     if width < 440.0 {
         let start = ui.cursor().top();
@@ -104,12 +106,12 @@ fn appearance_row(ui: &mut Ui, label: &str, helper: &str, control: impl FnOnce(&
     ui.painter().hline(rect.x_range(), rect.bottom(), egui::Stroke::new(1.0, Tokens::get(ui.ctx()).table_divider));
 }
 
-fn note(ui: &mut Ui, text: &str) {
+pub(crate) fn note(ui: &mut Ui, text: &str) {
     let t = Tokens::get(ui.ctx());
     ui.label(RichText::new(text).size(12.0).color(t.muted));
 }
 
-fn context_card(ui: &mut Ui, title: &str, height: f32, body: impl FnOnce(&mut Ui)) {
+pub(crate) fn context_card(ui: &mut Ui, title: &str, height: f32, body: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());
     egui::Frame::new().fill(t.context_surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(20, 18)).show(ui, |ui| {
         ui.set_min_height((height - 38.0).max(0.0));
@@ -162,10 +164,7 @@ impl LauncherUi {
         use Category::*;
         match self.settings_category {
             General => {
-                self.settings_language(ui);
-                ui.add(crate::toggle::Toggle::new(&mut self.settings.hide_community_apps, tl!("Hide community apps")));
-                self.settings_background(ui, host);
-                self.settings_community(ui);
+                self.settings_general(ui, host);
             }
             Updates => self.settings_updates(ui),
             Appearance => {
@@ -268,6 +267,9 @@ impl LauncherUi {
                 ui.separator();
                 ui.label(tl!("Apps agents can reach: {count}").replace("{count}", &self.mcp_agents.apps.to_string()));
             });
+            return;
+        }
+        if self.settings_category == General && self.settings_runtime_card(ui, host) {
             return;
         }
         context_card(ui, tl!("ArtCraft Launcher"), 0.0, |ui| {
@@ -379,44 +381,6 @@ impl LauncherUi {
         }
         ui.set_min_height(height);
         close
-    }
-
-    /// The language picker. It changes the preference immediately but keeps this pass on a language
-    /// that can be drawn now; a CJK face is installed by the next pass's font gate. When that face
-    /// is unavailable, an English-only notice explains why the interface stays English.
-    fn settings_language(&mut self, ui: &mut Ui) {
-        let t = Tokens::get(ui.ctx());
-        let mut lang_code = self.settings.language.clone();
-        let installed = self.cjk_font;
-        sheet::panel_with_heading(ui, tl!("Language"), |ui, heading| {
-            let width = ui.available_width();
-            egui::ComboBox::from_id_salt("language")
-                .selected_text(Settings::language_label(&lang_code, installed))
-                .width(width)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut lang_code, Settings::LANGUAGE_AUTO.to_string(), tl!("Auto"));
-                    for lang in crate::i18n::Lang::for_picker() {
-                        ui.selectable_value(&mut lang_code, lang.code().to_string(), Settings::language_label(lang.code(), installed));
-                    }
-                })
-                .response
-                .labelled_by(heading);
-        });
-        if lang_code != self.settings.language {
-            self.settings.language = lang_code;
-            // A CJK face selected here is installed at the next pass's font gate; keep this pass on
-            // a language that can be drawn now rather than asking for missing glyphs.
-            crate::i18n::set_current(crate::app::drawable_lang(&self.settings.language, self.cjk_font));
-            ui.ctx().request_repaint();
-        }
-        let pref = crate::i18n::Lang::from_pref(&self.settings.language);
-        if pref.needs_cjk_font() && !theme::cjk_font_available(pref) {
-            // In English on purpose: the language asked for can't be drawn.
-            let text = "No font for this language was found on this system, so the interface stays in English. \
-                        Installing one (for example Noto Sans CJK or Noto Sans Georgian) and restarting fixes it.";
-            ui.add(egui::Label::new(RichText::new(text).size(12.0).color(t.warn)).wrap());
-            ui.add_space(14.0);
-        }
     }
 
     /// Update scheduling and opt-ins. Values are written live; enabling automatic updates while the
@@ -633,65 +597,6 @@ impl LauncherUi {
         });
     }
 
-    /// Tray, desktop and login-item choices. The whole panel is omitted when the host cannot manage
-    /// apps or has no tray, desktops and login item; a failed login-item change becomes a UI toast
-    /// instead of being ignored.
-    fn settings_background(&mut self, ui: &mut Ui, host: &mut dyn Host) {
-        // Nothing to show on a host with no tray, desktops or login item: no empty box.
-        if !self.caps.manage_apps || !(host.has_tray() || host.has_desktops() || host.login_item().is_some()) {
-            return;
-        }
-        sheet::panel(ui, tl!("Running in the background"), |ui| {
-            if host.has_tray() {
-                ui.add(crate::toggle::Toggle::new(&mut self.settings.close_to_tray, tl!("Keep running in the tray when the window is closed")));
-            }
-            if host.has_desktops() {
-                ui.add(crate::toggle::Toggle::new(&mut self.settings.show_on_current_desktop, tl!("Show the window on the current desktop"))).on_hover_text(tl!(
-                    "When on, opening the launcher from the menu bar brings its window to the desktop you're on. When off, macOS switches you to the desktop the window was on."
-                ));
-                ui.add_enabled_ui(host.has_tray() && self.settings.close_to_tray, |ui| {
-                    ui.add(crate::toggle::Toggle::new(
-                        &mut self.settings.hide_from_dock_when_hidden,
-                        tl!("Hide ArtCraft Launcher from the Dock while in the background"),
-                    ));
-                });
-            }
-            if let Some(mut on) = host.login_item()
-                && ui.add(crate::toggle::Toggle::new(&mut on, tl!("Start ArtCraft Launcher when I log in"))).changed()
-                && let Err(e) = host.set_login_item(on)
-            {
-                self.toast_from_ui(fmt(tl!("Couldn't change the login item: {e}"), &[("e", &e)]), true);
-            }
-        });
-    }
-
-    /// Community links (Discord, website, GitHub and the social icons) opened through the safe
-    /// external-link path; it queues no app actions.
-    fn settings_community(&mut self, ui: &mut Ui) {
-        let t = Tokens::get(ui.ctx());
-        sheet::panel(ui, tl!("Community"), |ui| {
-            ui.label(RichText::new(tl!("Questions, ideas and news from the ArtCraft team")).color(t.muted));
-            ui.add_space(6.0);
-            ui.horizontal_wrapped(|ui| {
-                use artcraft_launcher_core::catalog::{GITHUB_URL, WEBSITE_URL};
-                if widgets::button(ui, tl!("Join the Discord"), Kind::Primary, 0.0).on_hover_text(self.discord_url).clicked() {
-                    widgets::open_external_link(ui.ctx(), self.discord_url);
-                }
-                if widgets::button(ui, tl!("Website"), Kind::Secondary, 0.0).on_hover_text(WEBSITE_URL).clicked() {
-                    widgets::open_external_link(ui.ctx(), WEBSITE_URL);
-                }
-                if widgets::button(ui, tl!("GitHub"), Kind::Secondary, 0.0).on_hover_text(GITHUB_URL).clicked() {
-                    widgets::open_external_link(ui.ctx(), GITHUB_URL);
-                }
-                // Wrap the social links as a group so their icons stay together.
-                let width = widgets::icon_links_width(artcraft_launcher_core::catalog::SOCIAL.len(), 16.0);
-                ui.allocate_ui_with_layout(vec2(width, theme::CONTROL_H), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    widgets::social_icons(ui, 16.0);
-                });
-            });
-        });
-    }
-
     fn settings_app_icons(&mut self, ui: &mut Ui, host: &mut dyn Host) {
         let mut failure = None;
         sheet::panel(ui, tl!("Custom app icons"), |ui| {
@@ -743,14 +648,11 @@ impl LauncherUi {
             let sizes = [(IconSize::Small, tl!("Small")), (IconSize::Medium, tl!("Medium")), (IconSize::Large, tl!("Large"))];
             widgets::cells(ui, icon_size, &sizes.map(|(size, label)| (size, Cell { label, tip: label, count: None })));
         };
-        let t = Tokens::get(ui.ctx());
-        egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(19, 4)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 0.0;
-            appearance_row(ui, tl!("Mode"), tl!("Follow the system or choose a mode."), |ui, _| {
+        crate::settings_general::rows_card(ui, |ui| {
+            setting_row(ui, tl!("Mode"), tl!("Follow the system or choose a mode."), |ui, _| {
                 widgets::cells(ui, &mut theme_choice, &modes);
             });
-            appearance_row(ui, tl!("Theme"), tl!("Launcher color palette."), |ui, label| {
+            setting_row(ui, tl!("Theme"), tl!("Launcher color palette."), |ui, label| {
                 if self.flags.themecraft_sync {
                     let mut selected = "ArtCraft";
                     egui::ComboBox::from_id_salt("appearance-theme")
@@ -764,7 +666,7 @@ impl LauncherUi {
                     ui.label("ArtCraft");
                 }
             });
-            appearance_row(ui, tl!("Density"), tl!("Comfortable gives controls more room."), |ui, _| {
+            setting_row(ui, tl!("Density"), tl!("Comfortable gives controls more room."), |ui, _| {
                 widgets::cells(
                     ui,
                     &mut self.settings.compact_density,
@@ -774,7 +676,7 @@ impl LauncherUi {
                     ],
                 );
             });
-            appearance_row(ui, tl!("Text size"), tl!("Scales interface text."), |ui, label| {
+            setting_row(ui, tl!("Text size"), tl!("Scales interface text."), |ui, label| {
                 let mut pct = self.settings.text_scale_pct.unwrap_or(100);
                 egui::ComboBox::from_id_salt("appearance-text-scale")
                     .selected_text(format!("{pct}%"))
@@ -789,7 +691,7 @@ impl LauncherUi {
                     self.settings.text_scale_pct = Some(pct);
                 }
             });
-            appearance_row(ui, tl!("Icon size"), tl!("Sets the app icon size on catalog cards."), |ui, _| {
+            setting_row(ui, tl!("Icon size"), tl!("Sets the app icon size on catalog cards."), |ui, _| {
                 icon_sizes(ui, &mut self.settings.icon_size);
             });
         });

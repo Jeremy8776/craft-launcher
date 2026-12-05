@@ -52,6 +52,7 @@ mod notes;
 mod notes_inline;
 pub mod settings;
 mod settings_dialog;
+mod settings_general;
 mod sheet;
 pub mod theme;
 mod toggle;
@@ -67,3 +68,4 @@ pub use i18n::{
     t, t_id, tn, tr, tr_ctx, tr_id, trn,
 };
 pub use settings::{FontSettings, Settings};
+pub use settings_general::{Runtime, RuntimeFolder};

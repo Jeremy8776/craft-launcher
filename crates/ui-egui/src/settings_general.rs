@@ -1,0 +1,273 @@
+//! Settings › General: one card of rows (language, tray, desktop, login, community apps), the
+//! Community row, and the "Runtime & folders" card beside them.
+//!
+//! Invariants:
+//! - A switch row is one target: its title, helper and track flip the switch together, and
+//!   assistive technology hears one `Switch` named after the title, with the helper as its
+//!   description.
+//! - Rows the host cannot act on (no tray, no desktops, no login item) are left out, never shown
+//!   disabled, and the runtime card is drawn only where the host reports its folders.
+
+use egui::{RichText, Ui, vec2};
+
+use crate::app::{Host, LauncherUi};
+use crate::i18n::fmt;
+use crate::settings::Settings;
+use crate::settings_dialog::{context_card, setting_row};
+use crate::theme::{self, Tokens};
+use crate::toggle;
+use crate::widgets::{self, Kind};
+
+/// The shortest a row is, so a switch row and a row with a dropdown line up.
+const ROW_MIN_H: f32 = 62.0;
+/// The space kept between a row's text and its switch.
+const SWITCH_GAP: f32 = 24.0;
+
+/// Where the launcher runs from and keeps its files, as the shell reports them. Paths are already
+/// in the form to show (the shell may shorten a known root, such as `%LOCALAPPDATA%`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Runtime {
+    /// The folder the launcher's program is in.
+    pub program_folder: String,
+    /// The folder its log files are written to, beside its configuration.
+    pub logs_folder: String,
+    /// Installed for this account only (`true`) or for everyone (`false`); `None` when unknown.
+    pub per_user: Option<bool>,
+}
+
+/// A folder [`Host::open_runtime_folder`] can show in the file manager.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuntimeFolder {
+    Config,
+    Logs,
+}
+
+/// The box a group of [`setting_row`]s and [`switch_row`]s sits in.
+pub(crate) fn rows_card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
+    let t = Tokens::get(ui.ctx());
+    egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(19, 4)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.spacing_mut().item_spacing.y = 0.0;
+        body(ui);
+    });
+}
+
+/// A row that is one switch: title and helper at the left, the track at the right, a hairline
+/// under it. `helper` may be empty.
+pub(crate) fn switch_row(ui: &mut Ui, on: &mut bool, title: &str, helper: &str) -> egui::Response {
+    let t = Tokens::get(ui.ctx());
+    let width = ui.available_width();
+    let text_width = (width - toggle::TRACK.x - SWITCH_GAP).max(0.0);
+    let title_font = egui::TextStyle::Body.resolve(ui.style());
+    let title_galley = ui.painter().layout(title.to_owned(), title_font, ui.visuals().strong_text_color(), text_width);
+    let helper_galley = (!helper.is_empty()).then(|| ui.painter().layout(helper.to_owned(), egui::FontId::proportional(12.0), t.muted, text_width));
+    let text_height = title_galley.size().y + helper_galley.as_ref().map_or(0.0, |galley| 3.0 + galley.size().y);
+    let (rect, mut response) = ui.allocate_exact_size(vec2(width, (text_height + 24.0).max(ROW_MIN_H)), egui::Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let state = *on;
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Switch, ui.is_enabled(), state, title));
+    if !helper.is_empty() {
+        ui.ctx().accesskit_node_builder(response.id, |node| node.set_description(helper));
+    }
+    if ui.is_rect_visible(rect) {
+        let top = rect.center().y - text_height / 2.0;
+        let helper_top = top + title_galley.size().y + 3.0;
+        ui.painter().galley(egui::pos2(rect.left(), top), title_galley, t.ink);
+        if let Some(galley) = helper_galley {
+            ui.painter().galley(egui::pos2(rect.left(), helper_top), galley, t.muted);
+        }
+        let track = egui::Rect::from_min_size(egui::pos2(rect.right() - toggle::TRACK.x, rect.center().y - toggle::TRACK.y / 2.0), toggle::TRACK);
+        toggle::paint_track(ui, &response, track, state, &t);
+        ui.painter().hline(rect.x_range(), rect.bottom(), egui::Stroke::new(1.0, t.table_divider));
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// One line of the runtime card: what it is at the left, its value at the right.
+fn fact(ui: &mut Ui, key: &str, value: &str) {
+    let t = Tokens::get(ui.ctx());
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(key).size(12.0).color(t.muted));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(RichText::new(value).size(12.0).color(t.ink));
+        });
+    });
+}
+
+/// A folder of the runtime card: its name, then the path in the monospace face, wrapped.
+fn folder(ui: &mut Ui, name: &str, path: &str) {
+    let t = Tokens::get(ui.ctx());
+    ui.label(RichText::new(name).size(13.0).color(t.ink));
+    ui.add(egui::Label::new(RichText::new(path).monospace().size(11.0).color(t.muted)).wrap());
+}
+
+impl LauncherUi {
+    pub(crate) fn settings_general(&mut self, ui: &mut Ui, host: &mut dyn Host) {
+        let mut login_failure = None;
+        rows_card(ui, |ui| {
+            self.language_row(ui);
+            if self.caps.manage_apps {
+                if host.has_tray() {
+                    switch_row(
+                        ui,
+                        &mut self.settings.close_to_tray,
+                        tl!("Keep running in the tray"),
+                        tl!("When you close the window. Open or quit it from the tray icon."),
+                    );
+                }
+                if host.has_desktops() {
+                    switch_row(
+                        ui,
+                        &mut self.settings.show_on_current_desktop,
+                        tl!("Open on the current desktop"),
+                        tl!("Shows the window on the desktop you are using."),
+                    );
+                    ui.add_enabled_ui(host.has_tray() && self.settings.close_to_tray, |ui| {
+                        switch_row(
+                            ui,
+                            &mut self.settings.hide_from_dock_when_hidden,
+                            tl!("Hide ArtCraft Launcher from the Dock while in the background"),
+                            "",
+                        );
+                    });
+                }
+                if let Some(mut on) = host.login_item()
+                    && switch_row(ui, &mut on, start_at_login_label(), tl!("Opens ArtCraft Launcher when you sign in.")).changed()
+                    && let Err(e) = host.set_login_item(on)
+                {
+                    login_failure = Some(e);
+                }
+            }
+            switch_row(ui, &mut self.settings.hide_community_apps, tl!("Hide community apps"), tl!("Only show apps made by the Craft team."));
+        });
+        if let Some(e) = login_failure {
+            self.toast_from_ui(fmt(tl!("Couldn't change the login item: {e}"), &[("e", &e)]), true);
+        }
+        self.language_font_warning(ui);
+        ui.add_space(24.0);
+        let t = Tokens::get(ui.ctx());
+        ui.label(widgets::heading(tl!("Community"), 15.0, t.ink));
+        ui.add_space(10.0);
+        rows_card(ui, |ui| {
+            setting_row(ui, tl!("Join the ArtCraft Discord"), tl!("Questions, ideas and news from the ArtCraft team"), |ui, _| {
+                if widgets::button(ui, tl!("Open Discord"), Kind::Secondary, 0.0).on_hover_text(self.discord_url).clicked() {
+                    widgets::open_external_link(ui.ctx(), self.discord_url);
+                }
+            });
+        });
+        ui.add_space(14.0);
+    }
+
+    /// The language picker. It changes the preference immediately but keeps this pass on a language
+    /// that can be drawn now; a CJK face is installed by the next pass's font gate.
+    fn language_row(&mut self, ui: &mut Ui) {
+        let mut lang_code = self.settings.language.clone();
+        let installed = self.cjk_font;
+        setting_row(ui, tl!("Language"), tl!("The launcher follows your system language unless you pick one."), |ui, label| {
+            egui::ComboBox::from_id_salt("language")
+                .selected_text(Settings::language_label(&lang_code, installed))
+                .width(172.0)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut lang_code, Settings::LANGUAGE_AUTO.to_string(), tl!("Automatic"));
+                    for lang in crate::i18n::Lang::for_picker() {
+                        ui.selectable_value(&mut lang_code, lang.code().to_string(), Settings::language_label(lang.code(), installed));
+                    }
+                })
+                .response
+                .labelled_by(label);
+        });
+        if lang_code != self.settings.language {
+            self.settings.language = lang_code;
+            // A CJK face selected here is installed at the next pass's font gate; keep this pass on
+            // a language that can be drawn now rather than asking for missing glyphs.
+            crate::i18n::set_current(crate::app::drawable_lang(&self.settings.language, self.cjk_font));
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// When the language asked for has no font here, an English-only notice says why the interface
+    /// stays English.
+    fn language_font_warning(&self, ui: &mut Ui) {
+        let pref = crate::i18n::Lang::from_pref(&self.settings.language);
+        if pref.needs_cjk_font() && !theme::cjk_font_available(pref) {
+            // In English on purpose: the language asked for can't be drawn.
+            let text = "No font for this language was found on this system, so the interface stays in English. \
+                        Installing one (for example Noto Sans CJK or Noto Sans Georgian) and restarting fixes it.";
+            ui.add_space(8.0);
+            ui.add(egui::Label::new(RichText::new(text).size(12.0).color(Tokens::get(ui.ctx()).warn)).wrap());
+        }
+    }
+
+    /// The card beside General: how the launcher is running, and its folders with a button to open
+    /// each. Returns `false`, drawing nothing, where the host has no folders to report.
+    pub(crate) fn settings_runtime_card(&mut self, ui: &mut Ui, host: &mut dyn Host) -> bool {
+        let Some(runtime) = host.runtime() else {
+            return false;
+        };
+        let mut failure = None;
+        context_card(ui, tl!("Runtime & folders"), 0.0, |ui| {
+            let (on, off) = (tl!("On"), tl!("Off"));
+            fact(ui, tl!("Tray status"), if host.has_tray() { tl!("Active") } else { off });
+            if let Some(login) = host.login_item() {
+                fact(ui, start_at_login_label(), if login { on } else { off });
+            }
+            if let Some(per_user) = runtime.per_user {
+                fact(ui, tl!("Install scope"), if per_user { tl!("Per user") } else { tl!("All users") });
+            }
+            ui.separator();
+            folder(ui, tl!("Program folder"), &runtime.program_folder);
+            ui.add_space(6.0);
+            folder(ui, tl!("Config & logs"), &runtime.logs_folder);
+            ui.separator();
+            ui.horizontal(|ui| {
+                let width = ((ui.available_width() - ui.spacing().item_spacing.x) / 2.0).floor();
+                for (label, which) in [(tl!("Open config"), RuntimeFolder::Config), (tl!("Open logs"), RuntimeFolder::Logs)] {
+                    if widgets::button(ui, label, Kind::Secondary, width).clicked()
+                        && let Err(e) = host.open_runtime_folder(which)
+                    {
+                        failure = Some(e);
+                    }
+                }
+            });
+        });
+        if let Some(e) = failure {
+            self.toast_from_ui(fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]), true);
+        }
+        true
+    }
+}
+
+/// The login-item row's name, in the words the OS uses for it.
+fn start_at_login_label() -> &'static str {
+    if cfg!(windows) { tl!("Start with Windows") } else { tl!("Start at login") }
+}
+
+#[cfg(test)]
+mod tests {
+    use egui::accesskit::{Role, Toggled};
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::{NodeT, Queryable};
+
+    use super::switch_row;
+
+    /// The whole row is the switch: one node carries the title, and a click on it flips the value.
+    #[test]
+    fn switch_row_is_one_switch_named_after_its_title() {
+        let mut harness = Harness::new_ui_state(
+            |ui, on: &mut bool| {
+                switch_row(ui, on, "Hide community apps", "Only show apps made by the Craft team.");
+            },
+            false,
+        );
+        harness.run();
+        let node = harness.get_by_role_and_label(Role::Switch, "Hide community apps");
+        assert_eq!(node.accesskit_node().toggled(), Some(Toggled::False));
+        assert_eq!(harness.query_all_by_label("Hide community apps").count(), 1, "the title is not a second node");
+        harness.get_by_label("Hide community apps").click();
+        harness.run();
+        assert!(*harness.state(), "a click flips it on");
+    }
+}

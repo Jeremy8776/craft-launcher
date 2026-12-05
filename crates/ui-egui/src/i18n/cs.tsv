@@ -693,3 +693,27 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio pro vinyl, šablony a la
 	Styles & source	Styles & source
 	Clear all	Clear all
 	{matched} of {total} fonts	{matched} of {total} fonts
+	Keep running in the tray	Keep running in the tray
+	When you close the window. Open or quit it from the tray icon.	When you close the window. Open or quit it from the tray icon.
+	Open on the current desktop	Open on the current desktop
+	Shows the window on the desktop you are using.	Shows the window on the desktop you are using.
+	Opens ArtCraft Launcher when you sign in.	Opens ArtCraft Launcher when you sign in.
+	Start with Windows	Start with Windows
+	Start at login	Start at login
+	Only show apps made by the Craft team.	Only show apps made by the Craft team.
+	Open Discord	Open Discord
+	The launcher follows your system language unless you pick one.	The launcher follows your system language unless you pick one.
+	Automatic	Automatic
+	Runtime & folders	Runtime & folders
+	Tray status	Tray status
+	Active	Active
+	On	On
+	Off	Off
+	Install scope	Install scope
+	Per user	Per user
+	All users	All users
+	Program folder	Program folder
+	Config & logs	Config & logs
+	Open config	Open config
+	Open logs	Open logs
+	Couldn't open the folder: {e}	Couldn't open the folder: {e}
