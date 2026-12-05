@@ -10,11 +10,19 @@ use crate::widgets;
 
 impl Extensions {
     pub(super) fn filters(&mut self, ui: &mut Ui) {
-        ui.set_min_width(270.0);
+        let t = Tokens::get(ui.ctx());
+        ui.set_width(392.0);
+        ui.spacing_mut().item_spacing.y = 8.0;
+        let divider = |ui: &mut Ui| {
+            ui.add_space(6.0);
+            let (line, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+            ui.painter().rect_filled(line, 0.0, t.table_divider);
+            ui.add_space(6.0);
+        };
         ui.horizontal(|ui| {
-            ui.strong(tl!("Filters"));
+            ui.label(egui::RichText::new(tl!("Filters")).size(16.0).strong().color(t.ink_strong));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(tl!("Reset filters")).clicked() {
+                if ui.link(tl!("Reset")).accessible_name(tl!("Reset filters")).clicked() {
                     self.filter.clear();
                     self.kind.clear();
                     self.host.clear();
@@ -23,18 +31,34 @@ impl Extensions {
                 }
             });
         });
-        ui.add(egui::TextEdit::singleline(&mut self.filter).hint_text(tl!("Filter extensions"))).accessible_name(tl!("Filter extensions"));
+        divider(ui);
         let items = self.page.as_ref().and_then(|page| page.as_ref().ok()).map_or(&[][..], |page| page.items.as_slice());
         let hosts: std::collections::BTreeSet<_> = items.iter().flat_map(|item| item.compatibility.iter().map(|c| c.host.as_str())).collect();
         let categories: std::collections::BTreeSet<_> =
             items.iter().filter_map(|item| item.details.category.as_deref()).filter(|s| !s.is_empty()).collect();
-        for (label, choices, value) in [(tl!("Works with"), hosts, &mut self.host), (tl!("Category"), categories, &mut self.category)] {
-            if choices.is_empty() {
-                continue;
-            }
-            ui.horizontal(|ui| {
+        let app_icon = |ctx: &egui::Context, host: &str| {
+            artcraft_launcher_core::SUITE
+                .iter()
+                .find(|app| app.name.eq_ignore_ascii_case(host))
+                .and_then(|app| crate::icons::app_image(ctx, app.id, true))
+                .map(|image| image.fit_to_exact_size(egui::Vec2::splat(20.0)))
+        };
+        let publisher = [
+            (None, widgets::Cell { label: tl!("All"), tip: tl!("All"), count: None }),
+            (Some(true), widgets::Cell { label: tl!("Official"), tip: tl!("Official"), count: None }),
+            (Some(false), widgets::Cell { label: tl!("Community"), tip: tl!("Community"), count: None }),
+        ];
+        for (label, choices, value, apps) in
+            [(tl!("Works with app"), hosts, &mut self.host, true), (tl!("Category"), categories, &mut self.category, false)]
+        {
+            if !choices.is_empty() {
                 let heading = ui.label(label);
-                let combo = egui::ComboBox::from_id_salt(label).selected_text(if value.is_empty() { tl!("All") } else { value.as_str() });
+                let shown = if value.is_empty() { tl!("All").to_owned() } else { value.clone() };
+                let combo = egui::ComboBox::from_id_salt(label).width(ui.available_width());
+                let combo = match app_icon(ui.ctx(), value).filter(|_| apps) {
+                    Some(icon) => combo.selected_text((icon, shown)),
+                    None => combo.selected_text(shown),
+                };
                 widgets::filter_dropdown(ui, combo, |ui| {
                     let mut response = ui.selectable_value(value, String::new(), tl!("All"));
                     for name in choices {
@@ -44,17 +68,28 @@ impl Extensions {
                 })
                 .response
                 .labelled_by(heading.id);
-            });
-        }
-        ui.label(tl!("Publisher"));
-        ui.horizontal(|ui| {
-            for (value, label) in [(None, tl!("All")), (Some(true), tl!("ArtCraft")), (Some(false), tl!("Community"))] {
-                ui.selectable_value(&mut self.publisher, value, label);
+                ui.add_space(4.0);
             }
-        });
-        if ui.button(tl!("Done")).clicked() {
-            ui.close();
+            // The design's order: the app, then the publisher, then the category.
+            if apps {
+                ui.label(tl!("Publisher (craft.ing)"));
+                let third = egui::vec2((ui.available_width() / 3.0).floor(), crate::theme::CONTROL_H);
+                ui.horizontal(|ui| widgets::cells_with_focus(ui, &mut self.publisher, &publisher, 0.0, false, &[third; 3]));
+                ui.add_space(4.0);
+            }
         }
+        divider(ui);
+        ui.horizontal(|ui| {
+            // The page stores how many listings pass the filters when it draws them.
+            if let Some(count) = ui.data(|d| d.get_temp::<usize>(egui::Id::unique("extensions-matching"))) {
+                ui.label(egui::RichText::new(fmt(tl!("{count} matching on craft.ing"), &[("count", &count.to_string())])).color(t.muted));
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if widgets::button(ui, tl!("Done"), widgets::Kind::Primary, 96.0).clicked() {
+                    ui.close();
+                }
+            });
+        });
     }
 
     pub(super) fn listing_table(ui: &mut Ui, listings: &[&Listing], t: &Tokens, detail: &mut Option<(String, String)>) {

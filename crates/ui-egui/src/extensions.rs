@@ -203,7 +203,7 @@ impl Extensions {
                     }
                 }
                 if let Some(official) = self.publisher
-                    && ui.button(format!("{} ×", if official { tl!("ArtCraft") } else { tl!("Community") })).clicked()
+                    && ui.button(format!("{} ×", if official { tl!("Official") } else { tl!("Community") })).clicked()
                 {
                     self.publisher = None;
                 }
@@ -226,6 +226,8 @@ impl Extensions {
                         || p.compatibility.iter().any(|c| c.host.to_lowercase().contains(&filter)))
             })
             .collect();
+        // The Filters popover shows this count beside Done.
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique("extensions-matching"), visible.len()));
         ui.scope(|ui| {
             ui.set_width(ui.available_width());
             if visible.is_empty() {
