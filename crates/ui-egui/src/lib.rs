@@ -54,6 +54,7 @@ pub mod settings;
 mod settings_appearance;
 mod settings_dialog;
 mod settings_general;
+mod settings_storage;
 mod settings_updates;
 mod sheet;
 pub mod theme;
@@ -72,3 +73,4 @@ pub use i18n::{
 pub use settings::{FontSettings, Settings};
 pub use settings_appearance::ShortcutIcon;
 pub use settings_general::{Runtime, RuntimeFolder};
+pub use settings_storage::{Disk, Storage, StorageFolder};

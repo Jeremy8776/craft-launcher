@@ -17,6 +17,7 @@ mod runtime_info;
 mod settings_file;
 #[cfg(target_os = "macos")]
 mod spaces;
+mod storage_info;
 #[cfg(target_os = "linux")]
 mod system_theme;
 mod tray;
@@ -838,6 +839,7 @@ struct DesktopHost {
     default_folders: Vec<DefaultFolderAnswer>,
     /// The folders Settings › General shows, worked out once: Settings asks on every frame.
     runtime: Option<artcraft_launcher_ui_egui::Runtime>,
+    storage: storage_info::StorageInfo,
 }
 
 impl Host for DesktopHost {
@@ -934,6 +936,18 @@ impl Host for DesktopHost {
         runtime_info::open(folder)
     }
 
+    fn storage(&mut self, apps: &[(String, String)], apps_folder: Option<&str>) -> Option<artcraft_launcher_ui_egui::Storage> {
+        self.storage.snapshot(apps, apps_folder)
+    }
+
+    fn clear_download_cache(&mut self) -> Result<(), String> {
+        self.storage.clear_cache()
+    }
+
+    fn open_storage_folder(&mut self, folder: artcraft_launcher_ui_egui::StorageFolder, apps_folder: Option<&str>) -> Result<(), String> {
+        storage_info::open(folder, apps_folder)
+    }
+
     fn quit(&mut self) {
         self.quit = true;
     }
@@ -975,7 +989,13 @@ impl Launcher {
             system_theme: system_theme::Monitor::default(),
             ui: LauncherUi::new(&windowless, backend, Settings::default()),
             tray: None,
-            host: DesktopHost { tray: false, quit: false, default_folders: Vec::new(), runtime: runtime_info::runtime() },
+            host: DesktopHost {
+                tray: false,
+                quit: false,
+                default_folders: Vec::new(),
+                runtime: runtime_info::runtime(),
+                storage: storage_info::StorageInfo::default(),
+            },
             starts,
             windowless,
             run_again,

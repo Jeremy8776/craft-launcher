@@ -106,6 +106,19 @@ pub trait Host {
     fn open_runtime_folder(&mut self, _folder: crate::RuntimeFolder) -> Result<(), String> {
         Err("not supported here".into())
     }
+    /// What Settings > Storage shows, for the installed `apps` (id and location) and the folder
+    /// new apps go in. `None` where the shell cannot measure (the web build).
+    fn storage(&mut self, _apps: &[(String, String)], _apps_folder: Option<&str>) -> Option<crate::Storage> {
+        None
+    }
+    /// Removes the downloads the launcher is not using.
+    fn clear_download_cache(&mut self) -> Result<(), String> {
+        Err("not supported here".into())
+    }
+    /// Shows the downloads cache or the install folder (`apps_folder`) in the file manager.
+    fn open_storage_folder(&mut self, _folder: crate::StorageFolder, _apps_folder: Option<&str>) -> Result<(), String> {
+        Err("not supported here".into())
+    }
     /// Quit the launcher for real (not just hide to the tray).
     fn quit(&mut self) {}
 }

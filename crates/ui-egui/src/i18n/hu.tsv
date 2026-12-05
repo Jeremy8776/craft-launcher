@@ -782,3 +782,23 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	Shortcut is shared by all users	Shortcut is shared by all users
 	No shortcut to update	No shortcut to update
 	Shortcut not updated	Shortcut not updated
+	Measuring…	Measuring…
+	{size} of paused and unfinished downloads. They are removed after 30 days.	{size} of paused and unfinished downloads. They are removed after 30 days.
+	Downloads cache	Downloads cache
+	Clear cache	Clear cache
+	Finish or cancel downloads before clearing the cache	Finish or cancel downloads before clearing the cache
+	Couldn't clear the cache: {e}	Couldn't clear the cache: {e}
+	Storage locations	Storage locations
+	Installed apps	Installed apps
+	Installer cache	Installer cache
+	Downloads cache cleared	Downloads cache cleared
+	Space used by apps	Space used by apps
+	{size} in total	{size} in total
+	{count} installed	{count} installed
+	Disk & folders	Disk & folders
+	Disk	Disk
+	Drive {name}	Drive {name}
+	{size} free	{size} free
+	{used} used of {total}	{used} used of {total}
+	Open apps	Open apps
+	Open cache	Open cache

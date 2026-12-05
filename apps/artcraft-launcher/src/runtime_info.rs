@@ -38,6 +38,11 @@ fn per_user(program: &Path, roots: &[Root]) -> Option<bool> {
     roots.iter().find(|(root, _)| program.starts_with(root)).map(|(_, alias)| *alias == "%LOCALAPPDATA%")
 }
 
+/// `path` as the settings pages show it: shortened at a root the person knows by name.
+pub fn shorten_known(path: &Path) -> String {
+    shorten(path, &roots())
+}
+
 /// The facts for the card, or `None` when the launcher cannot name its own folders.
 pub fn runtime() -> Option<Runtime> {
     let paths = Paths::new().ok()?;

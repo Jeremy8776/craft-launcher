@@ -52,6 +52,7 @@ pub mod self_update;
 pub mod shortcut_icons;
 pub mod single_instance;
 pub mod source;
+pub mod storage;
 
 pub use backend::NativeBackend;
 

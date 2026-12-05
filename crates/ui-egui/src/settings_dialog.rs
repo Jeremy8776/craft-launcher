@@ -1,9 +1,9 @@
 //! The Settings dialog: a large card in the shape of the app page (see `sheet.rs`), with the
 //! groups of settings in boxes, two columns once the window is wide enough.
 
+use artcraft_launcher_core::PackageKind;
 use artcraft_launcher_core::mcp_config::{McpConfigFormat, mcp_config};
 use artcraft_launcher_core::protocol::{Command, McpClientState};
-use artcraft_launcher_core::{Os, PackageKind};
 use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
@@ -172,7 +172,7 @@ impl LauncherUi {
                     self.settings_app_icons(ui, host);
                 }
             }
-            Storage => self.settings_install(ui, host),
+            Storage => self.settings_storage(ui, host),
             Agents => self.settings_agents(ui),
             AiConnections => sheet::panel(ui, tl!("AI connections"), |ui| {
                 note(ui, tl!("AI provider connections are not configurable in this build yet."));
@@ -211,6 +211,9 @@ impl LauncherUi {
             return;
         }
         if self.settings_category == General && self.settings_runtime_card(ui, host) {
+            return;
+        }
+        if self.settings_category == Storage && self.settings_storage_card(ui, host) {
             return;
         }
         if self.settings_category == Updates && self.settings_whats_new_card(ui) {
@@ -354,36 +357,8 @@ impl LauncherUi {
     }
 
     /// Where apps go and in what format, for the desktop builds that manage installs.
-    fn settings_install(&mut self, ui: &mut Ui, host: &mut dyn Host) {
-        if !self.caps.manage_apps {
-            return;
-        }
-        sheet::panel(ui, tl!("Default install folder"), |ui| {
-            if self.custom_install_folders() {
-                let mut folder = self.settings.install_locations.root.clone().unwrap_or_default();
-                let default = self.suite_default_folder(host);
-                Self::folder_field(ui, &mut folder, default.as_deref(), host);
-                self.settings.install_locations.root = (!folder.is_empty()).then_some(folder);
-                note(ui, tl!("New installs use this folder. Updates stay in their current location."));
-                if self.platform.is_some_and(|p| p.os == Os::Linux) {
-                    note(ui, tl!("On Linux, custom folders use AppImage format."));
-                }
-            } else {
-                ui.label(tl!("The system manages install locations here."));
-            }
-        });
-
-        if self.platform.is_some_and(|p| p.os == Os::Windows) {
-            self.windows_kinds(ui);
-        }
-
-        if self.platform.is_some_and(|p| p.os == Os::Linux) {
-            self.linux_kinds(ui);
-        }
-    }
-
     /// The Windows install-format chooser: an MSI or a portable ZIP.
-    fn windows_kinds(&mut self, ui: &mut Ui) {
+    pub(crate) fn windows_kinds(&mut self, ui: &mut Ui) {
         sheet::panel(ui, tl!("Installing on Windows"), |ui| {
             let mut choice = self
                 .settings
@@ -412,7 +387,7 @@ impl LauncherUi {
 
     /// The Linux install-format chooser: system packages, Flatpak, AppImage, and the sandbox-only
     /// tarball, with the format the launcher itself runs with as the default suggestion.
-    fn linux_kinds(&mut self, ui: &mut Ui) {
+    pub(crate) fn linux_kinds(&mut self, ui: &mut Ui) {
         sheet::panel(ui, tl!("Installing on Linux"), |ui| {
             let is_flatpak = crate::settings::is_flatpak_sandbox();
             let is_appimage = crate::settings::is_appimage();

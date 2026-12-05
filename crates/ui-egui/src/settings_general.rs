@@ -125,7 +125,7 @@ fn fact(ui: &mut Ui, key: &str, value: &str) {
 }
 
 /// A folder of the runtime card: its name, then the path in the monospace face, wrapped.
-fn folder(ui: &mut Ui, name: &str, path: &str) {
+pub(crate) fn folder(ui: &mut Ui, name: &str, path: &str) {
     let t = Tokens::get(ui.ctx());
     ui.label(RichText::new(name).size(13.0).color(t.ink));
     ui.add(egui::Label::new(RichText::new(path).monospace().size(11.0).color(t.muted)).wrap());

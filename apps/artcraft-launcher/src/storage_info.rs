@@ -1,0 +1,124 @@
+//! What Settings > Storage shows: the downloads cache and each installed app's size, measured on
+//! a worker thread, and the free room on the disk apps are installed on.
+//!
+//! Invariants: the UI thread never walks a folder. It reads the last finished measurement and,
+//! when that is missing, old or for other apps, starts one worker (never two at once).
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use artcraft_launcher_native::paths::Paths;
+use artcraft_launcher_native::storage;
+use artcraft_launcher_ui_egui::{Disk, Storage, StorageFolder};
+
+/// A measurement is taken again after this long while the page is shown.
+const FRESH_FOR: Duration = Duration::from_secs(60);
+
+#[derive(Default)]
+struct Measured {
+    /// The apps (id, location) the sizes are for.
+    apps: Vec<(String, String)>,
+    cache_bytes: u64,
+    app_bytes: Vec<(String, u64)>,
+    finished: Option<Instant>,
+    running: bool,
+}
+
+/// The measurements, shared with the worker.
+#[derive(Clone, Default)]
+pub struct StorageInfo(Arc<Mutex<Measured>>);
+
+/// Whether a measurement must start: none is running, and the last is missing, for other apps,
+/// or older than [`FRESH_FOR`].
+fn due(running: bool, same_apps: bool, age: Option<Duration>) -> bool {
+    !running && (!same_apps || age.is_none_or(|age| age > FRESH_FOR))
+}
+
+/// The drive letter of `path` on Windows (`C:`); nothing elsewhere.
+fn drive_name(path: &Path) -> Option<String> {
+    match path.components().next()? {
+        std::path::Component::Prefix(prefix) => prefix.as_os_str().to_str().filter(|name| name.len() == 2 && name.ends_with(':')).map(str::to_owned),
+        _ => None,
+    }
+}
+
+impl StorageInfo {
+    /// The current answer for `apps` (id and location of each installed app). `apps_folder` is
+    /// where new apps are installed; its disk is the one reported.
+    pub fn snapshot(&self, apps: &[(String, String)], apps_folder: Option<&str>) -> Option<Storage> {
+        let paths = Paths::new().ok()?;
+        let mut measured = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if due(measured.running, measured.apps == apps, measured.finished.map(|at| at.elapsed())) {
+            measured.running = true;
+            let (shared, apps, paths) = (self.0.clone(), apps.to_vec(), paths.clone());
+            std::thread::spawn(move || {
+                let cache_bytes = storage::tree_size(&paths.downloads());
+                let own_apps = paths.apps();
+                let app_bytes = apps
+                    .iter()
+                    .map(|(id, location)| (id.clone(), storage::tree_size(&storage::measured_path(Path::new(location), storage::LAYOUT, &own_apps))))
+                    .collect();
+                let mut measured = shared.lock().unwrap_or_else(PoisonError::into_inner);
+                *measured = Measured { apps, cache_bytes, app_bytes, finished: Some(Instant::now()), running: false };
+            });
+        }
+        let disk_of = apps_folder.map(PathBuf::from).unwrap_or_else(|| paths.cache.clone());
+        let disk = storage::disk_space(&disk_of).map(|(free, total)| Disk { name: drive_name(&disk_of), free, total });
+        Some(Storage {
+            cache_folder: crate::runtime_info::shorten_known(&paths.downloads()),
+            cache_bytes: measured.cache_bytes,
+            disk,
+            app_bytes: measured.app_bytes.clone(),
+            measuring: measured.finished.is_none(),
+        })
+    }
+
+    /// Empties the downloads cache, then has the sizes measured again.
+    pub fn clear_cache(&self) -> Result<(), String> {
+        storage::clear_downloads(&Paths::new()?.downloads());
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).finished = None;
+        Ok(())
+    }
+}
+
+/// Shows the downloads cache, or the folder new apps are installed in, in the file manager.
+pub fn open(folder: StorageFolder, apps_folder: Option<&str>) -> Result<(), String> {
+    let target = match folder {
+        StorageFolder::Cache => {
+            let downloads = Paths::new()?.downloads();
+            std::fs::create_dir_all(&downloads).map_err(|e| e.to_string())?;
+            downloads
+        }
+        StorageFolder::Apps => PathBuf::from(apps_folder.ok_or("no install folder is set")?),
+    };
+    // Only a folder that is there: the path comes from a setting, and "open" would run a file.
+    if !target.is_dir() {
+        return Err(format!("{} isn't a folder", target.display()));
+    }
+    artcraft_launcher_native::process::open(target.as_os_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_measurement_starts_only_when_none_runs_and_the_last_is_stale() {
+        let fresh = Some(Duration::from_secs(1));
+        assert!(due(false, true, None), "never measured");
+        assert!(!due(false, true, fresh));
+        assert!(due(false, false, fresh), "another app was installed");
+        assert!(due(false, true, Some(FRESH_FOR + Duration::from_secs(1))));
+        assert!(!due(true, false, None), "one worker at a time");
+    }
+
+    #[test]
+    fn only_a_windows_drive_has_a_short_name() {
+        assert_eq!(drive_name(Path::new("/home/ana/Applications")), None);
+        if cfg!(windows) {
+            assert_eq!(drive_name(Path::new(r"D:\Apps\ArtCraft")).as_deref(), Some("D:"));
+            assert_eq!(drive_name(Path::new(r"\\server\share\Apps")), None);
+        }
+    }
+}
