@@ -45,6 +45,21 @@ pub enum RuntimeFolder {
 /// The room between a [`rows_card`]'s border and its rows, at each side.
 pub(crate) const ROWS_CARD_SIDE: i8 = 19;
 
+/// A list of rows that scrolls inside a [`rows_card`], at most `max_height` tall. Its scroll bar
+/// sits at the card's edge: the list reaches into the card's side room and the rows keep the
+/// card's own width. The list is a child, so the card does not grow wider.
+pub(crate) fn card_scroll(ui: &mut Ui, id: &str, max_height: f32, rows: impl FnOnce(&mut Ui)) {
+    let rows_width = ui.available_width();
+    let mut reach = ui.available_rect_before_wrap();
+    reach.max.x += f32::from(ROWS_CARD_SIDE) - 4.0;
+    let mut list = ui.new_child(egui::UiBuilder::new().id_salt((id, "reach")).max_rect(reach));
+    egui::ScrollArea::vertical().id_salt(id).auto_shrink([false, true]).max_height(max_height).show(&mut list, |ui| {
+        ui.set_width(rows_width);
+        rows(ui);
+    });
+    ui.advance_cursor_after_rect(egui::Rect::from_min_size(reach.min, egui::vec2(rows_width, list.min_rect().height())));
+}
+
 /// The box a group of [`setting_row`]s and [`switch_row`]s sits in.
 pub(crate) fn rows_card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());

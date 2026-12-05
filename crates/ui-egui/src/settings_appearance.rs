@@ -10,7 +10,7 @@ use egui::{RichText, Ui, vec2};
 use crate::app::{Host, LauncherUi};
 use crate::settings::IconSize;
 use crate::settings_dialog::{context_card, setting_row};
-use crate::settings_general::{row_divider, rows_card, switch_row};
+use crate::settings_general::{card_scroll, row_divider, rows_card, switch_row};
 use crate::theme::{ThemeChoice, Tokens};
 use crate::widgets::{self, Cell, Kind};
 
@@ -199,8 +199,7 @@ impl LauncherUi {
             // (its clip), not to the end of its content, which has no end.
             let room = ui.clip_rect().bottom() - ui.cursor().top() - ICON_LIST_FOOT;
             let height = room.max(ICON_ROWS_SHOWN * ICON_ROW_H);
-            egui::ScrollArea::vertical().id_salt("custom-app-icons").max_height(height).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+            card_scroll(ui, "custom-app-icons", height, |ui| {
                 for entry in &self.entries {
                     let app = entry.app;
                     // The same apps the Apps page lists: not ones hidden there, and not ones that
