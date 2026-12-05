@@ -39,6 +39,8 @@ pub mod font_grid;
 #[cfg(not(target_arch = "wasm32"))]
 mod fonts;
 #[cfg(not(target_arch = "wasm32"))]
+pub use fonts::font_store_folder;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod framework;
 pub mod i18n;
 pub mod icons;
@@ -54,6 +56,8 @@ pub mod settings;
 mod settings_agents;
 mod settings_appearance;
 mod settings_dialog;
+#[cfg(not(target_arch = "wasm32"))]
+mod settings_fonts;
 mod settings_general;
 mod settings_storage;
 mod settings_updates;

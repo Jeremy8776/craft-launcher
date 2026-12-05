@@ -5,7 +5,6 @@ use artcraft_launcher_core::PackageKind;
 use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
-use crate::i18n::fmt;
 use crate::sheet;
 use crate::theme::{self, Tokens};
 use crate::widgets::{self, Kind};
@@ -202,6 +201,11 @@ impl LauncherUi {
         }
         if self.settings_category == Agents {
             self.settings_agents_card(ui);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.settings_category == Fonts {
+            self.settings_fonts_card(ui, host);
             return;
         }
         if self.settings_category == General && self.settings_runtime_card(ui, host) {
@@ -421,33 +425,6 @@ impl LauncherUi {
                 self.settings.preferred_kinds = choice.or(default_kind).into_iter().collect();
             }
             note(ui, tl!("Updates always use the format an app was installed with."));
-        });
-    }
-
-    /// The font store's download consent, preview settings and font sources, which every Craft app
-    /// shares.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn settings_fonts(&mut self, ui: &mut Ui) {
-        sheet::panel(ui, tl!("Fonts"), |ui| {
-            let now = ui.input(|i| i.time);
-            let mut allowed = self.fonts.downloads_allowed(now);
-            if ui.add(crate::toggle::Toggle::new(&mut allowed, tl!("Allow font downloads"))).changed()
-                && let Err(e) = self.fonts.set_downloads_allowed(allowed)
-            {
-                self.toast_from_ui(fmt(tl!("Couldn't change the font download setting: {e}"), &[("e", &e)]), true);
-            }
-            note(
-                ui,
-                tl!(
-                    "Fonts download from their sources only when you install one. Font previews have their own setting below. Every Craft app shares this setting."
-                ),
-            );
-            ui.add_space(10.0);
-            self.fonts.preview_settings_ui(ui);
-            ui.add_space(10.0);
-            widgets::hud(ui, tl!("Sources"), Tokens::get(ui.ctx()).faint);
-            ui.add_space(2.0);
-            self.fonts.sources_ui(ui, &self.framework.host, &self.settings.fonts);
         });
     }
 }

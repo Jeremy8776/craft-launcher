@@ -188,8 +188,8 @@ impl StorageInfo {
     }
 }
 
-/// Shows the downloads cache, the folder new apps are installed in, or the shared AI models
-/// folder in the file manager.
+/// Shows the downloads cache, the folder new apps are installed in, the shared AI models folder
+/// or the shared font folder in the file manager.
 pub fn open(folder: StorageFolder, apps_folder: Option<&str>) -> Result<(), String> {
     let target = match folder {
         StorageFolder::Cache => {
@@ -200,6 +200,7 @@ pub fn open(folder: StorageFolder, apps_folder: Option<&str>) -> Result<(), Stri
         StorageFolder::Apps => PathBuf::from(apps_folder.ok_or("no install folder is set")?),
         // Asked again here, never taken from the page: the page only holds text to show.
         StorageFolder::Models => artcraft_launcher_native::ai_models::shared_folder().ok_or("no shared models folder is set")?,
+        StorageFolder::Fonts => artcraft_launcher_ui_egui::font_store_folder().ok_or("this computer has no shared font folder")?,
     };
     // Only a folder that is there: the path comes from a setting, and "open" would run a file.
     if !target.is_dir() {

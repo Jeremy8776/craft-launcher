@@ -93,6 +93,8 @@ pub enum StorageFolder {
     Cache,
     /// The shared AI models folder. The host finds it itself.
     Models,
+    /// The font store every Craft app shares. The host finds it itself.
+    Fonts,
 }
 
 /// What the page handed the card beside it this frame: the host's answer and the install folder.

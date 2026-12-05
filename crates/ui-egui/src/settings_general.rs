@@ -142,7 +142,7 @@ pub(crate) fn switch_row(ui: &mut Ui, on: &mut bool, title: &str, helper: &str) 
 }
 
 /// One line of the runtime card: what it is at the left, its value at the right.
-fn fact(ui: &mut Ui, key: &str, value: &str) {
+pub(crate) fn fact(ui: &mut Ui, key: &str, value: &str) {
     let t = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(RichText::new(key).size(12.0).color(t.muted));
