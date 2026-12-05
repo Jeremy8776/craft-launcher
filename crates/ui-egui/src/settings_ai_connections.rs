@@ -52,8 +52,9 @@ fn connection_row(ui: &mut Ui, index: usize, c: &AiConnection) {
     let mut line = ui
         .new_child(egui::UiBuilder::new().id_salt(("ai-connection", index)).max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
     line.vertical(|ui| {
+        // No space above: the row's layout centres the two lines, so extra space at the top
+        // would push the second line down onto the divider.
         ui.spacing_mut().item_spacing.y = 2.0;
-        ui.add_space(14.0);
         ui.horizontal(|ui| {
             ui.strong(&c.name);
             if c.default {
