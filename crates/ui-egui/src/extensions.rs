@@ -37,15 +37,33 @@ impl Extensions {
     }
 
     pub fn load(&mut self, ctx: &egui::Context, backend: &dyn Backend) {
-        if self.page.is_none() && self.pending.is_none() {
-            match backend.extension_catalog(self.offset) {
+        // Discover ranks and groups the whole catalog, so this follows `next_offset` until the
+        // catalog ends or 240 listings are held; past that the Previous and Next buttons page.
+        let wanted = match &self.page {
+            None => Some(self.offset),
+            Some(Ok(page)) => page.next_offset.filter(|next| *next as usize >= self.offset as usize + page.items.len() && page.items.len() < 240),
+            Some(Err(_)) => None,
+        };
+        if let Some(offset) = wanted
+            && self.pending.is_none()
+        {
+            match backend.extension_catalog(offset) {
                 Ok(rx) => self.pending = Some(rx),
                 Err(message) => self.page = Some(Err(message)),
             }
         }
         if let Some(rx) = &self.pending {
             match rx.try_recv() {
-                Ok(result) => self.page = Some(result),
+                Ok(Ok(mut more)) => match &mut self.page {
+                    Some(Ok(page)) => {
+                        // An empty page ends the catalog, whatever offset it names next.
+                        page.next_offset = if more.items.is_empty() { None } else { more.next_offset };
+                        page.total = more.total.or(page.total);
+                        page.items.append(&mut more.items);
+                    }
+                    _ => self.page = Some(Ok(more)),
+                },
+                Ok(Err(message)) => self.page = Some(Err(message)),
                 Err(std::sync::mpsc::TryRecvError::Empty) => {
                     ctx.request_repaint_after(std::time::Duration::from_millis(100));
                     return;
@@ -53,6 +71,7 @@ impl Extensions {
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => self.page = Some(Err(tl!("Connection lost").to_owned())),
             }
             self.pending = None;
+            ctx.request_repaint();
         }
     }
 
@@ -262,10 +281,12 @@ impl Extensions {
             let cols = ((ui.available_width() + 24.0) / 560.0).floor().clamp(1.0, 6.0) as usize;
             let browsing = filter.is_empty() && self.host.is_empty() && self.kind.is_empty() && self.category.is_empty() && self.publisher.is_none();
             let spotlight = if cols > 1 && browsing {
+                // A rating counts once three people have reviewed, so one five-star review does not lead the page.
                 visible.iter().copied().find(|item| item.details.featured).or_else(|| {
                     visible
                         .iter()
                         .copied()
+                        .filter(|item| item.details.review_count >= 3)
                         .filter_map(|item| item.details.rating_average.map(|score| (item, score)))
                         .max_by(|a, b| a.1.total_cmp(&b.1))
                         .map(|(item, _)| item)
@@ -297,7 +318,12 @@ impl Extensions {
                             ranked.sort_by(|a, b| {
                                 b.details.rating_average.unwrap_or_default().total_cmp(&a.details.rating_average.unwrap_or_default())
                             });
-                            for (index, item) in ranked.into_iter().filter(|item| item.details.rating_average.is_some()).take(4).enumerate() {
+                            for (index, item) in ranked
+                                .into_iter()
+                                .filter(|item| item.details.rating_average.is_some() && item.details.review_count >= 3)
+                                .take(4)
+                                .enumerate()
+                            {
                                 let row =
                                     ui.allocate_ui_with_layout(egui::vec2(row_width, 51.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                                         ui.set_min_height(51.0);
@@ -344,7 +370,11 @@ impl Extensions {
                 });
             }
             if cols > 1 && browsing {
-                let hosts: std::collections::BTreeSet<_> = visible.iter().flat_map(|p| p.compatibility.iter().map(|c| c.host.as_str())).collect();
+                let hosts: std::collections::BTreeSet<_> = visible
+                    .iter()
+                    .flat_map(|p| p.compatibility.iter().map(|c| c.host.as_str()))
+                    .filter(|host| artcraft_launcher_core::SUITE.iter().any(|app| app.name.eq_ignore_ascii_case(host)))
+                    .collect();
                 if !hosts.is_empty() {
                     ui.add_space(22.0);
                     ui.label(egui::RichText::new(tl!("Browse by Craft app")).size(16.0).strong().color(t.ink_strong));
@@ -398,6 +428,8 @@ impl Extensions {
                 .into_iter()
                 .filter(|item| !spotlight.is_some_and(|featured| std::ptr::eq(*item, featured)))
                 .partition(|item| matches!(item.details.kind.to_ascii_lowercase().as_str(), "theme" | "themes" | "preset" | "presets"));
+            // One shelf alone is the whole page, so it shows every listing instead of one row.
+            let single = themes.is_empty() || projects.is_empty();
             for ((heading, items), expanded) in
                 [(tl!("New on craft.ing"), projects), (tl!("Themes and presets"), themes)].into_iter().zip(&mut self.expanded_shelves)
             {
@@ -407,7 +439,7 @@ impl Extensions {
                 ui.add_space(22.0);
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new(heading).size(16.0).strong().color(t.ink_strong));
-                    if items.len() > cols && browsing {
+                    if items.len() > cols && browsing && !single {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.link(if *expanded { tl!("Show less") } else { tl!("View all") }).clicked() {
                                 *expanded = !*expanded;
@@ -416,7 +448,7 @@ impl Extensions {
                     }
                 });
                 ui.add_space(8.0);
-                let count = if *expanded || !browsing { items.len() } else { items.len().min(cols) };
+                let count = if *expanded || !browsing || single { items.len() } else { items.len().min(cols) };
                 for row in items[..count].chunks(cols) {
                     ui.columns(cols, |cells| {
                         for (cell, item) in cells.iter_mut().zip(row) {
@@ -510,6 +542,52 @@ mod tests {
             path_slug: slug.into(),
             compatibility: Vec::new(),
         }
+    }
+
+    /// Serves two listings, then one, then an empty page that still names a next offset.
+    struct Paged(std::sync::Mutex<Vec<u32>>);
+    impl Backend for Paged {
+        fn send(&mut self, _command: Command) {}
+        fn poll(&mut self) -> Vec<Event> {
+            Vec::new()
+        }
+        fn capabilities(&self) -> Capabilities {
+            Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
+        }
+        fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+            None
+        }
+        fn now(&self) -> i64 {
+            0
+        }
+        fn extension_catalog(&self, offset: u32) -> Result<CatalogReply, String> {
+            self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(offset);
+            let (items, next_offset) = match offset {
+                0 => (vec![listing("a", "a"), listing("b", "b")], Some(2)),
+                2 => (vec![listing("c", "c")], Some(3)),
+                _ => (Vec::new(), Some(3)),
+            };
+            let (tx, rx) = std::sync::mpsc::sync_channel(1);
+            tx.send(Ok(CatalogPage { items, next_offset, total: Some(3) })).map_err(|error| error.to_string())?;
+            Ok(rx)
+        }
+    }
+
+    #[test]
+    fn the_whole_catalog_loads_and_an_empty_page_ends_it() {
+        let backend = Paged(Default::default());
+        let mut extensions = Extensions::default();
+        let ctx = egui::Context::default();
+        for _ in 0..10 {
+            extensions.load(&ctx, &backend);
+        }
+        let names: Vec<_> = match &extensions.page {
+            Some(Ok(page)) => page.items.iter().map(|item| item.name.as_str()).collect(),
+            _ => Vec::new(),
+        };
+        assert_eq!(names, ["a", "b", "c"], "every page's listings are kept, in order");
+        let asked = backend.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        assert_eq!(*asked, [0, 2, 3], "loading stops at the empty page instead of asking again");
     }
 
     fn shown(list: bool, installed_only: bool) -> egui_kittest::Harness<'static, Extensions> {

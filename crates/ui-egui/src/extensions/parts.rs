@@ -218,7 +218,7 @@ impl Extensions {
             ui.painter().rect_filled(line, 0.0, t.table_divider);
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                ui.set_min_height(52.0);
+                ui.set_min_height(if item.compatibility.is_empty() && item.details.downloads_label.is_none() { 34.0 } else { 52.0 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Max), |ui| {
                     if let Some(url) = item.project_page()
                         && widgets::labelled_button(ui, "craft.ing ↗", &format!("craft.ing ↗ · {}", item.name), widgets::Kind::Secondary, 120.0)
