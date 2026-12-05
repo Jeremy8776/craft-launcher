@@ -34,6 +34,7 @@ mod details_manage;
 mod details_wide;
 mod dialogs;
 mod extensions;
+mod filter_panel;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod font_grid;
 #[cfg(not(target_arch = "wasm32"))]

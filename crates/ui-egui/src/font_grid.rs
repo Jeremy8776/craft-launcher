@@ -11,7 +11,6 @@ use egui::{FontFamily, RichText, Ui};
 use serde::Deserialize;
 
 use crate::settings::{FontSettings, ViewMode};
-use crate::widgets::{self, Kind};
 
 #[cfg_attr(feature = "live-ui-hotpatch", inline(never))]
 fn live_font_surface(ui: &Ui, rect: egui::Rect) {
@@ -21,10 +20,6 @@ fn live_font_surface(ui: &Ui, rect: egui::Rect) {
     ui.ctx().data_mut(|data| data.insert_temp(egui::Id::unique("rust-ui-live-font-marker"), 1_u64));
 }
 
-const FILTER_PANEL_WIDTH: f32 = 324.0;
-const FILTER_PANEL_INSET: i8 = 18;
-const FILTER_LABEL_SIZE: f32 = 11.0;
-const FILTER_GAP: f32 = 8.0;
 use crate::theme::Tokens;
 
 mod cards;
@@ -426,16 +421,10 @@ impl FontGrid {
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.view_switch(ui);
-                let t = Tokens::get(ui.ctx());
                 let active = usize::from(self.variable_only)
                     + [&self.source, &self.script, &self.language, &self.query].iter().filter(|v| !v.is_empty()).count();
-                let label = if active == 0 { tl!("Filters").to_owned() } else { format!("{} · {active}", tl!("Filters")) };
-                let filters = widgets::button(ui, &label, Kind::Secondary, widgets::button_width(ui, &label, 90.0));
-                let frame = egui::Frame::new().fill(t.sunken).stroke(egui::Stroke::new(1.0, t.line_strong)).corner_radius(2.0);
-                widgets::filter_popover_with_frame(&filters, Some((frame, FILTER_GAP)), |ui| self.filter_panel(ui, settings));
-                if active > 0 {
-                    ui.painter().rect_stroke(filters.rect, 0.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
-                }
+                let t = Tokens::get(ui.ctx());
+                crate::filter_panel::button(ui, active, |ui| self.filter_panel(ui, settings));
                 egui::ComboBox::from_id_salt("font-category")
                     .selected_text(if self.category.is_empty() { tl!("All categories") } else { &self.category })
                     .show_ui(ui, |ui| {
