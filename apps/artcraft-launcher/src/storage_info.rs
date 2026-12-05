@@ -15,6 +15,9 @@ use artcraft_launcher_ui_egui::{Disk, MoveSupport, Storage, StorageFolder};
 
 /// A measurement is taken again after this long while the page is shown.
 const FRESH_FOR: Duration = Duration::from_secs(60);
+/// How many apps are measured at once. Each is a folder walk and a registry read, which wait on
+/// the disk and not on each other, so a few together finish sooner than one after another.
+const MEASURERS: usize = 4;
 
 #[derive(Default)]
 struct Measured {
@@ -60,6 +63,27 @@ fn drive_name(path: &Path) -> Option<String> {
     }
 }
 
+/// `measure` of every item, a few at a time ([`MEASURERS`]), in the items' own order.
+fn measured_together<T: Sync, R: Send>(items: &[T], measure: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let done = Mutex::new(Vec::with_capacity(items.len()));
+    std::thread::scope(|scope| {
+        for _ in 0..MEASURERS.min(items.len()) {
+            scope.spawn(|| {
+                loop {
+                    let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(item) = items.get(index) else { break };
+                    let result = measure(item);
+                    done.lock().unwrap_or_else(PoisonError::into_inner).push((index, result));
+                }
+            });
+        }
+    });
+    let mut done = done.into_inner().unwrap_or_else(PoisonError::into_inner);
+    done.sort_by_key(|(index, _)| *index);
+    done.into_iter().map(|(_, result)| result).collect()
+}
+
 impl StorageInfo {
     /// The current answer for `apps` (id and location of each installed app). `apps_folder` is
     /// where new apps are installed; its disk is the one reported.
@@ -72,19 +96,16 @@ impl StorageInfo {
             std::thread::spawn(move || {
                 let cache_bytes = storage::tree_size(&paths.downloads());
                 let own_apps = paths.apps();
-                let app_bytes = apps
-                    .iter()
-                    .map(|(id, location)| (id.clone(), storage::tree_size(&storage::measured_path(Path::new(location), storage::LAYOUT, &own_apps))))
-                    .collect();
                 // Read from the record on disk and the registry, so it is asked here, not per frame.
                 let manifest = artcraft_launcher_native::manifest::Manifest::load(&paths.manifest());
-                let app_moves = apps
-                    .iter()
-                    .filter_map(|(id, location)| {
-                        let app = artcraft_launcher_core::CraftApp::by_id(id)?;
-                        Some((id.clone(), move_support(relocate::support(app, location, manifest.apps.get(id)))))
-                    })
-                    .collect();
+                let each = measured_together(&apps, |(id, location)| {
+                    let bytes = storage::tree_size(&storage::measured_path(Path::new(location), storage::LAYOUT, &own_apps));
+                    let support =
+                        artcraft_launcher_core::CraftApp::by_id(id).map(|app| move_support(relocate::support(app, location, manifest.apps.get(id))));
+                    (bytes, support)
+                });
+                let app_bytes = apps.iter().zip(&each).map(|((id, _), (bytes, _))| (id.clone(), *bytes)).collect();
+                let app_moves = apps.iter().zip(&each).filter_map(|((id, _), (_, support))| Some((id.clone(), (*support)?))).collect();
                 let models_folder = artcraft_launcher_native::ai_models::shared_folder();
                 let mut measured = shared.lock().unwrap_or_else(PoisonError::into_inner);
                 // A move may have started or failed meanwhile: its state is not this worker's.
@@ -199,6 +220,13 @@ mod tests {
         assert!(due(false, false, fresh), "another app was installed");
         assert!(due(false, true, Some(FRESH_FOR + Duration::from_secs(1))));
         assert!(!due(true, false, None), "one worker at a time");
+    }
+
+    #[test]
+    fn measuring_together_answers_for_every_item_in_its_own_order() {
+        let items: Vec<u32> = (0..23).collect();
+        assert_eq!(measured_together(&items, |item| item * 2), items.iter().map(|item| item * 2).collect::<Vec<_>>());
+        assert!(measured_together(&[] as &[u32], |item| *item).is_empty());
     }
 
     #[test]
