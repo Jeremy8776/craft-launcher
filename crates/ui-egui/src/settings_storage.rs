@@ -48,6 +48,9 @@ pub struct Storage {
     pub app_bytes: Vec<(String, u64)>,
     /// Each measured app's id and whether its installed copy can be moved.
     pub app_moves: Vec<(String, MoveSupport)>,
+    /// The folder the Craft apps share AI models in, shortened for display. `None` until the
+    /// person sets one up in an app: the row is not drawn for a folder that is not there.
+    pub models_folder: Option<String>,
     /// The first measurement has not finished: `app_bytes` and `cache_bytes` are not known yet.
     pub measuring: bool,
 }
@@ -81,6 +84,8 @@ impl MoveSupport {
 pub enum StorageFolder {
     Apps,
     Cache,
+    /// The shared AI models folder. The host finds it itself.
+    Models,
 }
 
 /// What the page handed the card beside it this frame: the host's answer and the install folder.
@@ -232,6 +237,22 @@ impl LauncherUi {
                         failure = Some(fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]));
                     }
                 });
+                // Shown, not moved: craft-ai owns this folder and has no way to move it yet.
+                if let Some(models) = &storage.models_folder {
+                    location_row(
+                        ui,
+                        tl!("Shared AI models"),
+                        models,
+                        tl!("Model files the Craft apps share. Change the folder in an app's AI settings."),
+                        |ui| {
+                            if widgets::button(ui, tl!("Open"), Kind::Secondary, 76.0).clicked()
+                                && let Err(e) = host.open_storage_folder(StorageFolder::Models, None)
+                            {
+                                failure = Some(fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]));
+                            }
+                        },
+                    );
+                }
             }
         });
         ui.add_space(14.0);
@@ -315,7 +336,7 @@ impl LauncherUi {
         }
     }
 
-    /// The card beside Storage: the disk's free room and the two folders. `false` when the host
+    /// The card beside Storage: the disk's free room and the folders. `false` when the host
     /// reports no storage (the web build), so the default card shows instead.
     pub(crate) fn settings_storage_card(&mut self, ui: &mut Ui, host: &mut dyn Host) -> bool {
         let Some(Shown { storage, apps_folder }) = ui.ctx().data(|data| data.get_temp::<Shown>(shown_id())) else {
@@ -343,6 +364,10 @@ impl LauncherUi {
                 ui.add_space(6.0);
             }
             folder(ui, tl!("Installer cache"), &storage.cache_folder);
+            if let Some(models) = &storage.models_folder {
+                ui.add_space(6.0);
+                folder(ui, tl!("Shared AI models"), models);
+            }
             ui.separator();
             ui.horizontal(|ui| {
                 let width = ((ui.available_width() - ui.spacing().item_spacing.x) / 2.0).floor();
@@ -358,6 +383,12 @@ impl LauncherUi {
                     failure = Some(e);
                 }
             });
+            if storage.models_folder.is_some()
+                && widgets::button(ui, tl!("Open models"), Kind::Secondary, ui.available_width()).clicked()
+                && let Err(e) = host.open_storage_folder(StorageFolder::Models, None)
+            {
+                failure = Some(e);
+            }
         });
         if let Some(e) = failure {
             self.toast_from_ui(fmt(tl!("Couldn't open the folder: {e}"), &[("e", &e)]), true);

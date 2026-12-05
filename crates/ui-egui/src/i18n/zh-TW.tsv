@@ -770,3 +770,6 @@ stencilcraft	Vinyl, stencil and laser cut studio	卡典西德、模板與雷射�
 	Wait until this app's current job has finished.	Wait until this app's current job has finished.
 	Move {name}	Move {name}
 	Move	Move
+	Shared AI models	Shared AI models
+	Model files the Craft apps share. Change the folder in an app's AI settings.	Model files the Craft apps share. Change the folder in an app's AI settings.
+	Open models	Open models
