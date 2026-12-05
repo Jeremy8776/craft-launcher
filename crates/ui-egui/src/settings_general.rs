@@ -45,6 +45,16 @@ pub enum RuntimeFolder {
 /// The room between a [`rows_card`]'s border and its rows, at each side.
 pub(crate) const ROWS_CARD_SIDE: i8 = 19;
 
+/// What stays below a list that fills the page: its card's own edge and the space after it.
+const LIST_FOOT: f32 = 30.0;
+
+/// The height for the last list of a settings page: down to the bottom of the page, and never
+/// less than `least`. The page scrolls too, so the room left is measured to the bottom of what
+/// it shows (its clip), not to the end of its content, which has no end.
+pub(crate) fn fill_height(ui: &Ui, least: f32) -> f32 {
+    (ui.clip_rect().bottom() - ui.cursor().top() - LIST_FOOT).max(least)
+}
+
 /// A list of rows that scrolls inside a [`rows_card`], at most `max_height` tall. Its scroll bar
 /// sits at the card's edge: the list reaches into the card's side room and the rows keep the
 /// card's own width. The list is a child, so the card does not grow wider.

@@ -10,7 +10,7 @@ use egui::{RichText, Ui, vec2};
 use crate::app::{Host, LauncherUi};
 use crate::settings::IconSize;
 use crate::settings_dialog::{context_card, setting_row};
-use crate::settings_general::{card_scroll, row_divider, rows_card, switch_row};
+use crate::settings_general::{card_scroll, fill_height, row_divider, rows_card, switch_row};
 use crate::theme::{ThemeChoice, Tokens};
 use crate::widgets::{self, Cell, Kind};
 
@@ -24,8 +24,6 @@ const HALF: egui::Vec2 = vec2(129.0, CHOICE_H);
 const PICKER_W: f32 = 3.0 * 86.0;
 /// The fewest app rows the list shows. It grows past that to the bottom of the settings page.
 const ICON_ROWS_SHOWN: f32 = 5.0;
-/// What stays below the list when it fills the page: the card's own edge and the space after it.
-const ICON_LIST_FOOT: f32 = 30.0;
 
 fn icon_size_label(size: IconSize) -> &'static str {
     match size {
@@ -195,10 +193,7 @@ impl LauncherUi {
                 switched = switch_row(ui, &mut on, tl!("Update app shortcuts"), shortcuts_helper()).changed();
                 self.settings.update_app_shortcuts = on;
             }
-            // The page scrolls too, so the room left is measured to the bottom of what it shows
-            // (its clip), not to the end of its content, which has no end.
-            let room = ui.clip_rect().bottom() - ui.cursor().top() - ICON_LIST_FOOT;
-            let height = room.max(ICON_ROWS_SHOWN * ICON_ROW_H);
+            let height = fill_height(ui, ICON_ROWS_SHOWN * ICON_ROW_H);
             card_scroll(ui, "custom-app-icons", height, |ui| {
                 for entry in &self.entries {
                     let app = entry.app;

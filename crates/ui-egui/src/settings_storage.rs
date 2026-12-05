@@ -11,11 +11,12 @@ use egui::{RichText, Ui, vec2};
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
 use crate::settings_dialog::{context_card, note, setting_row};
-use crate::settings_general::{card_scroll, folder, row_divider, rows_card};
+use crate::settings_general::{card_scroll, fill_height, folder, row_divider, rows_card};
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind, human_bytes};
 
-/// One app in "Space used by apps", and how many show before the list scrolls.
+/// One app in "Space used by apps", and the fewest the list shows. The list is last on the page
+/// and grows past that to the bottom of it.
 const APP_ROW_H: f32 = 44.0;
 const APP_ROWS_SHOWN: f32 = 6.0;
 /// A row of "Storage locations".
@@ -196,8 +197,6 @@ impl LauncherUi {
                 });
             });
             ui.add_space(24.0);
-            self.app_sizes(ui, storage, host);
-            ui.add_space(24.0);
         }
 
         ui.horizontal(|ui| {
@@ -279,6 +278,12 @@ impl LauncherUi {
             Some(artcraft_launcher_core::Os::Linux) => self.linux_kinds(ui),
             _ => {}
         }
+        // Last, so the list can take the rest of the page.
+        if let Some(storage) = &storage {
+            ui.add_space(24.0);
+            self.app_sizes(ui, storage, host);
+            ui.add_space(14.0);
+        }
 
         if cleared {
             self.toast_from_ui(tl!("Downloads cache cleared"), false);
@@ -312,7 +317,8 @@ impl LauncherUi {
                     ui.label(RichText::new(count).size(12.0).color(t.muted));
                 });
             }
-            card_scroll(ui, "app-sizes", APP_ROWS_SHOWN * APP_ROW_H, |ui| {
+            let height = fill_height(ui, APP_ROWS_SHOWN * APP_ROW_H);
+            card_scroll(ui, "app-sizes", height, |ui| {
                 for (app, bytes) in &sizes {
                     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), APP_ROW_H), egui::Sense::hover());
                     let mut line =
