@@ -112,7 +112,9 @@ impl LauncherUi {
                 ui.set_width(ui.available_width());
                 for entry in &self.entries {
                     let app = entry.app;
-                    if app.kind != artcraft_launcher_core::catalog::AppKind::Official {
+                    // The same apps the Apps page lists: not ones hidden there, and not ones that
+                    // only have a Nightly build (they have no card to show the icon on).
+                    if app.kind != artcraft_launcher_core::catalog::AppKind::Official || !self.in_filter(entry, crate::settings::Filter::All) {
                         continue;
                     }
                     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ICON_ROW_H), egui::Sense::hover());
