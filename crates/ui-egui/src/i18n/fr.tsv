@@ -826,8 +826,23 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	Empty uses the default server. Installs try it first.	Empty uses the default server. Installs try it first.
 	Default	Default
 	Shared fonts	Shared fonts
-	In the sources	In the sources
 	This computer has no shared font folder.	This computer has no shared font folder.
 	Shared folder	Shared folder
 	Every Craft app reads its fonts from this folder.	Every Craft app reads its fonts from this folder.
 	Open fonts folder	Open fonts folder
+	Font sources	Font sources
+	Built-in index	Built-in index
+	Remove {source}	Remove {source}
+	Not curated	Not curated
+	Changed since added	Changed since added
+	The index at this address isn't the one first downloaded from it. Check the source before installing from it.	The index at this address isn't the one first downloaded from it. Check the source before installing from it.
+	Add a source	Add a source
+	Index address	Index address
+	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.
+	Downloading the sources…	Downloading the sources…
+	Update sources	Update sources
+	Allow downloads to update	Allow downloads to update
+	Added. It downloads once downloads are allowed.	Added. It downloads once downloads are allowed.
+	The source couldn't be added: {error}	The source couldn't be added: {error}
+	The source couldn't be removed: {error}	The source couldn't be removed: {error}
+	{families} across {sources}	{families} across {sources}

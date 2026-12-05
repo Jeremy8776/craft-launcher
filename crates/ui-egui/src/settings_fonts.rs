@@ -1,10 +1,10 @@
 //! Settings > Fonts: the font store's download consent, previews, where a new font goes and the
-//! preview server as one card of rows, the font sources in a card of their own, and the "Shared
-//! fonts" card beside them (Jeremy's design, 05/12). Desktop only: the web build has no font store.
+//! preview server as one card of rows, the font sources in a card of their own (`font_sources.rs`),
+//! and the "Shared fonts" card beside them (Jeremy's design, 05/12). Desktop only: the web build
+//! has no font store.
 //!
 //! Invariants: every setting here belongs to the font store all Craft apps share, so it is read
-//! from the store and never kept by the launcher. The sources are Craft Font Manager's own widget
-//! (storytold/craft-libs): the page gives it a card and draws none of it.
+//! from the store and never kept by the launcher.
 
 use egui::Ui;
 
@@ -42,31 +42,22 @@ impl LauncherUi {
             self.fonts.preview_server_row(ui);
         });
         ui.add_space(24.0);
-        rows_card(ui, |ui| {
-            ui.add_space(14.0);
-            self.fonts.sources_ui(ui, &self.framework.host, &self.settings.fonts);
-            ui.add_space(14.0);
-        });
+        self.fonts.sources_ui(ui);
         ui.add_space(14.0);
         if let Some(text) = failure {
             self.toast_from_ui(text, true);
         }
     }
 
-    /// The card beside Fonts: how many families the shared store holds and how many the sources
-    /// offer, the store's folder, and a button that opens it.
+    /// The card beside Fonts: how many families the shared store holds, the store's folder, and a
+    /// button that opens it.
     pub(crate) fn settings_fonts_card(&mut self, ui: &mut Ui, host: &mut dyn Host) {
         let now = ui.input(|i| i.time);
         let store = self.fonts.store_summary(now);
-        let offered = self.fonts.offered();
         let mut failure = None;
         context_card(ui, tl!("Shared fonts"), 0.0, |ui| {
             let families = |n: usize| tn(n as u64, "{n} family", "{n} families");
             fact(ui, tl!("Installed"), &format!("{} · {}", families(store.families), human_bytes(store.bytes)));
-            if let Some((count, sources)) = offered {
-                ui.add_space(4.0);
-                fact(ui, tl!("In the sources"), &format!("{} · {}", families(count), tn(sources as u64, "{n} source", "{n} sources")));
-            }
             ui.separator();
             let Some(path) = &store.folder else {
                 note(ui, tl!("This computer has no shared font folder."));

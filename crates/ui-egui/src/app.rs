@@ -1599,10 +1599,10 @@ impl LauncherUi {
         self.fonts = crate::fonts::FontsTab::with_options(options);
     }
 
-    /// Craft Font Manager's panel, once Settings has shown the font sources.
+    /// Whether Settings is downloading the font sources' indexes again (tests wait for it).
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn fonts_panel(&self) -> Option<&craft_font_manager::FontsPanel> {
-        self.fonts.panel()
+    pub fn fetching_font_sources(&self) -> bool {
+        self.fonts.fetching_sources()
     }
 
     /// Test hook for the filtered/sorted catalog ids currently shown.

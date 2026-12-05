@@ -177,7 +177,6 @@ fn font_count(h: &Harness<'_, Option<LauncherUi>>) -> usize {
 fn the_page_toggle_switches_between_apps_and_fonts() {
     let (mut h, _) = launcher("page-toggle", "en");
     assert_eq!(h.state().as_ref().map(LauncherUi::page), Some(Page::Apps));
-    assert!(h.state().as_ref().and_then(|l| l.fonts_panel()).is_none(), "the panel is built when the page first shows");
     assert!(h.query_by_label("View").is_some());
     fonts_page(&mut h);
     // The redesigned font grid renders below 1200 px, and apps' toolbar controls give way.
@@ -191,7 +190,6 @@ fn the_page_toggle_switches_between_apps_and_fonts() {
         assert!(h.query_by_label(heading).is_some(), "the list has a {heading} column");
     }
     assert!(h.query_all_by_label("Install").next().is_some(), "rows offer Install");
-    assert!(h.state().as_ref().and_then(|l| l.fonts_panel()).is_none(), "the page never builds the panel");
     click(&mut h, "Grid");
     assert!(h.query_by_label("Styles & source").is_none());
 
@@ -328,7 +326,7 @@ fn wait_for_sources(h: &mut Harness<'_, Option<LauncherUi>>) {
     h.step();
     for _ in 0..400 {
         h.step();
-        if h.state().as_ref().and_then(|l| l.fonts_panel()).is_some_and(|p| !p.fetching_sources()) {
+        if h.state().as_ref().is_some_and(|l| !l.fetching_font_sources()) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));

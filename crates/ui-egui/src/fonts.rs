@@ -1,5 +1,6 @@
 //! The Fonts page: the launcher's own font grid and list, and the download consent, preview
-//! settings and font sources the Settings dialog shows (the sources through Craft Font Manager's panel). Desktop only: the web build has no font store.
+//! settings and font sources the Settings dialog shows (the sources are drawn in `font_sources.rs`).
+//! Desktop only: the web build has no font store.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -11,21 +12,7 @@ use crate::settings_general::switch_row;
 use crate::theme::Tokens;
 use craft_font_manager::craft_font_catalog::{Watch, font_store_dir};
 use craft_font_manager::store::{Installer, NoStore, PREVIEW_SERVICE_ENV, PreviewServiceSource, SuiteStore};
-use craft_font_manager::{Catalog, FontSources, FontsPanel, FontsPanelSettings, Options, Preset};
-
-fn to_panel(settings: &FontSettings) -> FontsPanelSettings {
-    let preset = match settings.preset.as_str() {
-        "alphabet" => Preset::Alphabet,
-        "numerals" => Preset::Numerals,
-        _ => Preset::Sentence,
-    };
-    let mut panel = FontsPanelSettings::default();
-    panel.sample = settings.sample.clone();
-    panel.preset = preset;
-    panel.size = f32::from(settings.size.clamp(8, 200));
-    panel.hide_download_note = settings.hide_download_note;
-    panel
-}
+use craft_font_manager::{Catalog, Options};
 
 /// How often the consent is read again from the font store's settings file, which every Craft
 /// app shares.
@@ -80,22 +67,14 @@ pub(crate) struct FontsTab {
     pub grid: crate::font_grid::FontGrid,
     catalog: Arc<Catalog>,
     installer: Arc<dyn Installer>,
-    /// Built when Settings first shows the font sources: reading the index and scanning the
-    /// installed fonts wait until then.
-    panel: Option<FontsPanel>,
-    /// What the panel is built from, when a test supplies it.
-    options: Option<Options>,
     consent: Option<(bool, f64)>,
     preview: Option<PreviewField>,
     /// Repaints the page when the catalog changes while the window is idle.
     watch: Option<Watch>,
-    /// Whether the sources were being fetched, and how many the user had, when Settings last drew
-    /// them: a change tells the page to read the indexes again.
-    sources_seen: Option<(bool, usize)>,
+    /// "Font sources" in Settings.
+    sources: sources::State,
     craft_only: Option<(Option<bool>, f64)>,
     summary: Option<(StoreSummary, f64)>,
-    /// Families and sources the indexes offer; `None` until read, and after the sources change.
-    offered: Option<Option<(usize, usize)>>,
 }
 
 /// The launcher's defaults for the shared store: previews from the default server, and downloads
@@ -120,15 +99,12 @@ impl FontsTab {
             grid: Default::default(),
             catalog,
             installer,
-            panel: None,
-            options: None,
             consent: None,
             preview: None,
             watch: None,
-            sources_seen: None,
+            sources: Default::default(),
             craft_only: None,
             summary: None,
-            offered: None,
         }
     }
 
@@ -138,15 +114,12 @@ impl FontsTab {
             grid: Default::default(),
             catalog: Arc::clone(&options.catalog),
             installer: Arc::clone(&options.installer),
-            panel: None,
-            options: Some(options),
             consent: None,
             preview: None,
             watch: None,
-            sources_seen: None,
+            sources: Default::default(),
             craft_only: None,
             summary: None,
-            offered: None,
         }
     }
 
@@ -162,15 +135,10 @@ impl FontsTab {
         }
     }
 
-    /// Saves the consent; once the page is built it goes through the panel, which reads the
-    /// consent again at once instead of after its own recheck.
+    /// Saves the consent.
     pub(crate) fn set_downloads_allowed(&mut self, allowed: bool) -> Result<(), String> {
         self.consent = None;
-        let result = match self.panel.as_mut() {
-            Some(panel) => panel.set_downloads_allowed(allowed),
-            None => self.installer.allow_downloads(allowed),
-        };
-        result.map_err(|e| e.to_string())
+        self.installer.allow_downloads(allowed).map_err(|e| e.to_string())
     }
 
     /// The server the user saved, or the environment's; empty while the default (shown as the
@@ -193,11 +161,8 @@ impl FontsTab {
         }
     }
 
-    /// The panel reads the preview settings again on its next frame.
+    /// The preview settings were saved: show what the store now holds.
     fn preview_settings_changed(&mut self, now: f64) {
-        if let Some(panel) = self.panel.as_mut() {
-            panel.reload_preview_settings();
-        }
         self.preview = Some(self.read_preview_field(now));
     }
 
@@ -245,12 +210,7 @@ impl FontsTab {
         }
         match self.installer.set_previews_enabled(enabled) {
             // Only the switch changed: a refused address typed meanwhile stays, with its error.
-            Ok(()) => {
-                field.enabled = enabled;
-                if let Some(panel) = self.panel.as_mut() {
-                    panel.reload_preview_settings();
-                }
-            }
+            Ok(()) => field.enabled = enabled,
             Err(e) => self.preview_error(fmt(tl!("Couldn't change the font previews setting: {e}"), &[("e", &e.to_string())])),
         }
     }
@@ -327,15 +287,6 @@ impl FontsTab {
         }
     }
 
-    /// How many families the sources offer, and how many sources: read once, and again when the
-    /// sources change. `None` while the indexes can't be read.
-    pub(crate) fn offered(&mut self) -> Option<(usize, usize)> {
-        *self.offered.get_or_insert_with(|| {
-            let index = self.installer.indexes().ok()?;
-            Some((index.sources().iter().map(|source| source.families).sum(), index.sources().len()))
-        })
-    }
-
     /// Repaints `ctx` whenever the catalog rescans for fonts installed or removed meanwhile.
     fn watch_catalog(&mut self, ctx: &egui::Context) {
         if self.watch.is_none() {
@@ -349,49 +300,15 @@ impl FontsTab {
         self.watch = None;
     }
 
-    /// The panel, built on the first call: reading the indexes and scanning the installed fonts
-    /// wait until then. Its settings start as the launcher's, through the host's section it reads them from.
-    fn panel_mut(&mut self, host: &craft_host::Host, settings: &FontSettings) -> &mut FontsPanel {
-        self.panel.get_or_insert_with(|| {
-            let options = self.options.take().unwrap_or_else(|| {
-                self.catalog.scan_in_background();
-                let index = self.installer.indexes().map_err(|e| e.to_string());
-                Options::new(Arc::clone(&self.catalog), Arc::clone(&self.installer), index)
-            });
-            host.set_setting(&to_panel(settings));
-            let mut panel = FontsPanel::new(options);
-            // The launcher's Settings has the download switch.
-            panel.show_downloads_switch(false);
-            panel
-        })
-    }
-
     /// Draws the page into `ui`: the grid or the framed list, as the page's view switch says.
     pub(crate) fn ui(&mut self, ui: &mut egui::Ui, settings: &mut FontSettings) {
         self.watch_catalog(ui.ctx());
         self.grid.show(ui, &self.catalog, &self.installer, settings);
     }
-
-    /// The font sources, for the Settings dialog.
-    pub(crate) fn sources_ui(&mut self, ui: &mut egui::Ui, host: &craft_host::Host, settings: &FontSettings) {
-        let panel = self.panel_mut(host, settings);
-        FontSources::new(panel).show(ui);
-        let fetching = panel.fetching_sources();
-        // The page reads the indexes once, so tell it when a source was added, updated or removed.
-        // While a fetch runs the new index is not there yet; its end is a change too.
-        let seen = (fetching, self.installer.user_sources().len());
-        if !fetching && self.sources_seen.is_some_and(|before| before != seen) {
-            self.grid.reload_index();
-            self.offered = None;
-        }
-        self.sources_seen = Some(seen);
-    }
-
-    /// The panel, once Settings has shown the font sources.
-    pub(crate) fn panel(&self) -> Option<&FontsPanel> {
-        self.panel.as_ref()
-    }
 }
+
+#[path = "font_sources.rs"]
+mod sources;
 
 #[cfg(test)]
 mod tests {
