@@ -750,3 +750,18 @@ stencilcraft	Vinyl, stencil and laser cut studio	Vinil-, sablon- és lézervág�
 	Open config	Open config
 	Open logs	Open logs
 	Couldn't open the folder: {e}	Couldn't open the folder: {e}
+	How often the launcher looks for new versions.	How often the launcher looks for new versions.
+	Install updates automatically	Install updates automatically
+	Downloads and installs app updates in the background.	Downloads and installs app updates in the background.
+	Notify me when an update is ready	Notify me when an update is ready
+	Shows a notification when an installed app has an update.	Shows a notification when an installed app has an update.
+	Ask for permission once	Ask for permission once
+	One prompt covers every app when you update them all.	One prompt covers every app when you update them all.
+	Release channel	Release channel
+	Beta gets features early and can replace your stable installation. Each app can override this.	Beta gets features early and can replace your stable installation. Each app can override this.
+	Default channel	Default channel
+	Check now	Check now
+	Stay on the newest version, or keep one you choose.	Stay on the newest version, or keep one you choose.
+	Version {version} is available	Version {version} is available
+	Up to date · checked {ago}	Up to date · checked {ago}
+	Full release notes	Full release notes

@@ -53,6 +53,7 @@ mod notes_inline;
 pub mod settings;
 mod settings_dialog;
 mod settings_general;
+mod settings_updates;
 mod sheet;
 pub mod theme;
 mod toggle;

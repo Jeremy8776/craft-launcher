@@ -8,7 +8,6 @@ use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
-use crate::settings::CheckEvery;
 use crate::sheet;
 use crate::theme::{self, ThemeChoice, Tokens};
 use crate::widgets::{self, Cell, Kind};
@@ -272,6 +271,9 @@ impl LauncherUi {
         if self.settings_category == General && self.settings_runtime_card(ui, host) {
             return;
         }
+        if self.settings_category == Updates && self.settings_whats_new_card(ui) {
+            return;
+        }
         context_card(ui, tl!("ArtCraft Launcher"), 0.0, |ui| {
             ui.label(format!("{} {}", tl!("Version"), env!("CARGO_PKG_VERSION")));
             if let Some(platform) = self.platform {
@@ -381,65 +383,6 @@ impl LauncherUi {
         }
         ui.set_min_height(height);
         close
-    }
-
-    /// Update scheduling and opt-ins. Values are written live; enabling automatic updates while the
-    /// backend manages apps runs a pass over pending updates at once. The automatic-update checkbox
-    /// is hidden on hosts that cannot manage apps.
-    fn settings_updates(&mut self, ui: &mut Ui) {
-        let launcher_id = artcraft_launcher_core::catalog::LAUNCHER_ID;
-        self.request_versions(launcher_id);
-        sheet::panel(ui, tl!("Updates"), |ui| {
-            let mut every = self.settings.check_every;
-            row(ui, tl!("Check for updates"), 150.0, &mut |ui, label| {
-                egui::ComboBox::from_id_salt("every")
-                    .selected_text(every.label())
-                    .width(150.0)
-                    .show_ui(ui, |ui| {
-                        for e in CheckEvery::ALL {
-                            ui.selectable_value(&mut every, e, e.label());
-                        }
-                    })
-                    .response
-                    .labelled_by(label);
-            });
-            self.settings.check_every = every;
-            if self.caps.manage_apps
-                && ui.add(crate::toggle::Toggle::new(&mut self.settings.auto_update, tl!("Automatically download and install updates"))).changed()
-                && self.settings.auto_update
-            {
-                self.trigger_auto_updates();
-            }
-            // Linux always batches (`Settings::updates_batched`), so there is nothing to choose.
-            if self.caps.manage_apps && !cfg!(target_os = "linux") {
-                ui.add(crate::toggle::Toggle::new(&mut self.settings.batch_updates, tl!("Ask for permission once when updating all apps")));
-                let mut at_once = self.settings.simultaneous_downloads.min(4);
-                let no_limit = tl!("No limit").to_string();
-                row(ui, tl!("Simultaneous downloads"), 150.0, &mut |ui, label| {
-                    egui::ComboBox::from_id_salt("at_once")
-                        .selected_text(if at_once == 0 { no_limit.clone() } else { at_once.to_string() })
-                        .width(150.0)
-                        .show_ui(ui, |ui| {
-                            for n in 1..=4 {
-                                ui.selectable_value(&mut at_once, n, n.to_string());
-                            }
-                            ui.selectable_value(&mut at_once, 0, no_limit.clone());
-                        })
-                        .response
-                        .labelled_by(label);
-                });
-                self.settings.simultaneous_downloads = at_once;
-                note(ui, tl!("Downloads running together share your connection, so each one is slower."));
-            }
-            ui.add(crate::toggle::Toggle::new(&mut self.settings.notify, tl!("Notify me when an installed app has an update")));
-            ui.add(crate::toggle::Toggle::new(&mut self.settings.prereleases, tl!("Include pre-releases (betas and release candidates)")));
-            note(ui, tl!("Betas and release candidates can replace your stable installation."));
-            row(ui, tl!("Launcher version"), 200.0, &mut |ui, label| {
-                self.version_combo(ui, launcher_id, &artcraft_launcher_core::catalog::LAUNCHER, 200.0, label);
-                self.version_lock(ui, launcher_id);
-            });
-            self.launcher_version_notes(ui);
-        });
     }
 
     /// Independent nightly discovery; the ordinary beta/RC filter stays in Updates.
