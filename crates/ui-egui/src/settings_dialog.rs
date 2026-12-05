@@ -2,8 +2,6 @@
 //! groups of settings in boxes, two columns once the window is wide enough.
 
 use artcraft_launcher_core::PackageKind;
-use artcraft_launcher_core::mcp_config::{McpConfigFormat, mcp_config};
-use artcraft_launcher_core::protocol::{Command, McpClientState};
 use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
@@ -197,17 +195,7 @@ impl LauncherUi {
             return;
         }
         if self.settings_category == Agents {
-            context_card(ui, tl!("Copy JSON"), 401.0, |ui| {
-                if let Some(gateway) = self.mcp_agents.gateway.as_deref() {
-                    let snippet = mcp_config(McpConfigFormat::Json, gateway);
-                    ui.add(egui::Label::new(RichText::new(&snippet).small()).wrap());
-                    if widgets::button(ui, tl!("Copy JSON"), Kind::Secondary, ui.available_width()).clicked() {
-                        ui.ctx().copy_text(snippet);
-                    }
-                }
-                ui.separator();
-                ui.label(tl!("Apps agents can reach: {count}").replace("{count}", &self.mcp_agents.apps.to_string()));
-            });
+            self.settings_agents_card(ui);
             return;
         }
         if self.settings_category == General && self.settings_runtime_card(ui, host) {
@@ -455,131 +443,5 @@ impl LauncherUi {
             ui.add_space(2.0);
             self.fonts.sources_ui(ui, &self.framework.host, &self.settings.fonts);
         });
-    }
-
-    /// AI agents: one switch that lets MCP clients reach every installed Craft app through the
-    /// `craft-ai-mcp` gateway (it is the person's consent: off, no agent reaches any app), then
-    /// quick install (Add/Remove per MCP client found here) and the configuration to copy for any
-    /// other client.
-    fn settings_agents(&mut self, ui: &mut Ui) {
-        // Behind the `AI-MCP` feature flag, set in `ArtCraft/flags.toml` or `CRAFT_FLAGS` only.
-        if !self.caps.manage_apps || !self.mcp_agents.flag_on {
-            return;
-        }
-        let t = Tokens::get(ui.ctx());
-        let agents = self.mcp_agents.clone();
-        sheet::panel(ui, tl!("AI agents"), |ui| {
-            if !agents.gateway_found {
-                ui.label(RichText::new(tl!("The Craft gateway (craft-ai-mcp) is not installed beside the launcher.")).size(12.0).color(t.muted));
-            }
-            if !agents.gateway_found && !agents.enabled {
-                return;
-            }
-            let mut on = agents.enabled;
-            if ui.add(crate::toggle::Toggle::new(&mut on, tl!("Let AI agents use Craft apps"))).changed() {
-                self.act_command(Command::McpSetAgents { enabled: on });
-            }
-            note(
-                ui,
-                tl!(
-                    "While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no agent can reach them, and the entries added here are removed."
-                ),
-            );
-        });
-        if !agents.enabled {
-            return;
-        }
-        sheet::panel(ui, tl!("Quick install"), |ui| {
-            note(ui, tl!("Adds the Craft apps to that client. Restart the client afterwards."));
-            ui.add_space(4.0);
-            for c in &agents.clients {
-                self.draw_client_row(ui, &t, c, agents.gateway_found);
-            }
-            if let Some(gateway) = agents.gateway.as_deref() {
-                ui.add_space(10.0);
-                ui.label(RichText::new(tl!("Other clients")).strong());
-                note(ui, tl!("Copy the configuration and paste it into the client's MCP settings."));
-                ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
-                    for format in McpConfigFormat::ALL {
-                        let label = match format {
-                            McpConfigFormat::Json => tl!("Copy JSON"),
-                            McpConfigFormat::VsCode => tl!("Copy for VS Code"),
-                            McpConfigFormat::CodexToml => tl!("Copy for Codex (TOML)"),
-                        };
-                        if ui.button(label).clicked() {
-                            ui.ctx().copy_text(mcp_config(format, gateway));
-                            self.toast(tl!("Configuration copied."), false);
-                        }
-                    }
-                });
-            }
-        });
-        sheet::panel(ui, tl!("App access"), |ui| {
-            ui.label(tl!("Apps agents can reach: {count}").replace("{count}", &agents.apps.to_string()));
-        });
-    }
-
-    /// One MCP client: its name, and Add or Remove (or "Not installed" when it isn't). Add is
-    /// offered only while the gateway is there to add.
-    fn draw_client_row(&mut self, ui: &mut Ui, t: &Tokens, c: &McpClientState, can_add: bool) {
-        let icon = match c.client {
-            artcraft_launcher_core::protocol::McpClient::ClaudeDesktop | artcraft_launcher_core::protocol::McpClient::ClaudeCode => {
-                egui::include_image!("../../../assets/agent-logos/claude.png")
-            }
-            artcraft_launcher_core::protocol::McpClient::Cursor => egui::include_image!("../../../assets/agent-logos/cursor.png"),
-            artcraft_launcher_core::protocol::McpClient::LmStudio => egui::include_image!("../../../assets/agent-logos/lmstudio.png"),
-        };
-        egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(10).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.add(egui::Image::new(icon).fit_to_exact_size(vec2(28.0, 28.0)).tint(t.ink));
-                ui.vertical(|ui| {
-                    ui.strong(&c.name);
-                    ui.small(if c.added {
-                        tl!("Added")
-                    } else if c.installed {
-                        tl!("Installed")
-                    } else {
-                        tl!("Not installed")
-                    });
-                });
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if c.added || c.installed && can_add {
-                        let label = if c.added { tl!("Remove") } else { tl!("Add") };
-                        if widgets::button(ui, label, Kind::Secondary, 100.0).clicked() {
-                            self.act_command(Command::McpSetClient { client: c.client, added: !c.added });
-                            if c.added {
-                                if self.mcp_restart_offer == Some(c.client) {
-                                    self.mcp_restart_offer = None;
-                                }
-                            } else if c.restartable {
-                                self.mcp_restart_offer = Some(c.client);
-                            }
-                        }
-                    }
-                });
-            });
-        });
-        // A client reads its MCP servers only when it starts: right after adding, say so and offer
-        // to do the restart, which people otherwise miss.
-        if c.added && c.restartable && self.mcp_restart_offer == Some(c.client) {
-            let name = [("client", c.name.as_str())];
-            note(
-                ui,
-                &fmt(
-                    tl!(
-                        "{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing."
-                    ),
-                    &name,
-                ),
-            );
-            if ui.button(fmt(tl!("Restart {client}"), &name)).clicked() {
-                self.act_command(Command::McpRestartClient { client: c.client });
-                self.mcp_restart_offer = None;
-                self.toast(fmt(tl!("Restarting {client}…"), &name), false);
-            }
-            ui.add_space(4.0);
-        }
     }
 }

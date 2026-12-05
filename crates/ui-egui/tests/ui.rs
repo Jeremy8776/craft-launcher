@@ -6284,7 +6284,7 @@ fn ai_agents_offer_to_restart_a_client_right_after_adding_it() {
     let machine = Machine { more: vec![Event::Mcp { agents: agents(false) }], ..Default::default() };
     let (mut h, sent, queue) = versions_harness(machine, None, vec![]);
     open_settings_category(&mut h, "AI agents");
-    h.get_by_label("Quick install").scroll_to_me();
+    h.get_by_label("Agent apps").scroll_to_me();
     h.run_steps(4);
     assert!(h.query_by_label("Restart Claude Desktop").is_none(), "nothing to restart before adding");
     // The font sources' "Add" button comes last in the tree: it sits in the other column.
