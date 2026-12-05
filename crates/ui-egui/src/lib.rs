@@ -70,4 +70,5 @@ pub use i18n::{
     t, t_id, tn, tr, tr_ctx, tr_id, trn,
 };
 pub use settings::{FontSettings, Settings};
+pub use settings_appearance::ShortcutIcon;
 pub use settings_general::{Runtime, RuntimeFolder};
