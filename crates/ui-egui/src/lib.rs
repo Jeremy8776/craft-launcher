@@ -51,6 +51,7 @@ mod nightly_sort;
 mod notes;
 mod notes_inline;
 pub mod settings;
+mod settings_appearance;
 mod settings_dialog;
 mod settings_general;
 mod settings_updates;

@@ -9,8 +9,8 @@ use egui::{RichText, Ui, vec2};
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
 use crate::sheet;
-use crate::theme::{self, ThemeChoice, Tokens};
-use crate::widgets::{self, Cell, Kind};
+use crate::theme::{self, Tokens};
+use crate::widgets::{self, Kind};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum Category {
@@ -193,65 +193,7 @@ impl LauncherUi {
     fn settings_context_cards(&mut self, ui: &mut Ui, host: &mut dyn Host) {
         use Category::*;
         if self.settings_category == Appearance {
-            context_card(ui, tl!("Preview"), 329.0, |ui| {
-                if let Some(app) = artcraft_launcher_core::CraftApp::by_id("photocraft") {
-                    let t = Tokens::get(ui.ctx());
-                    let icon_size = match self.settings.icon_size {
-                        crate::settings::IconSize::Small => tl!("Small"),
-                        crate::settings::IconSize::Medium => tl!("Medium"),
-                        crate::settings::IconSize::Large => tl!("Large"),
-                    };
-                    ui.small(format!(
-                        "{} · {} · {}% · {}",
-                        self.settings.theme.label(),
-                        if self.settings.compact_density { tl!("Compact") } else { tl!("Comfortable") },
-                        self.settings.text_scale_pct.unwrap_or(100),
-                        icon_size
-                    ));
-                    ui.add_space(8.0);
-                    let version = self.entry(app.id).and_then(|entry| entry.installed_label());
-                    egui::Frame::new().fill(t.bg).stroke(t.hairline()).inner_margin(12).show(ui, |ui| {
-                        egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(14).show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                if let Some(icon) = crate::icons::app_image(ui.ctx(), app.id, true) {
-                                    ui.add(icon.fit_to_exact_size(vec2(32.0, 32.0)));
-                                }
-                                ui.vertical(|ui| {
-                                    widgets::wordmark(ui, app, 16.0);
-                                    if let Some(version) = version {
-                                        ui.small(version);
-                                    }
-                                });
-                            });
-                            ui.add_space(if self.settings.compact_density { 2.0 } else { 6.0 });
-                            ui.add(egui::Label::new(crate::i18n::tr_ctx(crate::i18n::current(), app.id, app.tagline)).truncate());
-                            ui.add_space(6.0);
-                            if widgets::button(ui, tl!("App details"), Kind::Secondary, ui.available_width()).clicked() {
-                                self.dialog = None;
-                                self.detail_catalog_navigation = false;
-                                self.detail = Some(app.id.to_owned());
-                            }
-                        });
-                    });
-                }
-            });
-            context_card(ui, "ThemeCraft", 272.0, |ui| {
-                let t = Tokens::get(ui.ctx());
-                ui.label("ArtCraft");
-                ui.horizontal(|ui| {
-                    for fill in [t.bg, t.surface, t.control, t.line, t.accent, t.ink] {
-                        let (rect, _) = ui.allocate_exact_size(vec2(24.0, 24.0), egui::Sense::hover());
-                        ui.painter().rect(rect, 0.0, fill, t.hairline(), egui::StrokeKind::Inside);
-                    }
-                });
-                if self.flags.extensions && widgets::button(ui, tl!("Open Extensions"), Kind::Secondary, ui.available_width()).clicked() {
-                    self.extensions.browse_themes();
-                    self.nightly.active = false;
-                    self.dialog = None;
-                    self.set_page(crate::Page::Extensions);
-                }
-            });
+            self.settings_appearance_cards(ui);
             return;
         }
         if self.settings_category == Agents {
@@ -538,111 +480,6 @@ impl LauncherUi {
             ui.add_space(2.0);
             self.fonts.sources_ui(ui, &self.framework.host, &self.settings.fonts);
         });
-    }
-
-    fn settings_app_icons(&mut self, ui: &mut Ui, host: &mut dyn Host) {
-        let mut failure = None;
-        sheet::panel(ui, tl!("Custom app icons"), |ui| {
-            for entry in &self.entries {
-                let app = entry.app;
-                if app.kind != artcraft_launcher_core::catalog::AppKind::Official {
-                    continue;
-                }
-                ui.push_id(app.id, |ui| {
-                    ui.separator();
-                    ui.horizontal(|ui| {
-                        if let Some(image) = crate::icons::app_image(ui.ctx(), app.id, true) {
-                            ui.add(image.fit_to_exact_size(vec2(32.0, 32.0)));
-                        }
-                        ui.label(app.name);
-                        let custom = crate::icons::custom(ui.ctx(), app.id).is_some();
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let label = if custom { tl!("Change icon") } else { tl!("Set icon") };
-                            let result = if widgets::button(ui, label, Kind::Secondary, 86.0).clicked() {
-                                host.change_app_icon(app).map(|image| {
-                                    if let Some(image) = image {
-                                        crate::icons::set_custom(ui.ctx(), app.id, Some(image));
-                                    }
-                                })
-                            } else if custom && widgets::button(ui, tl!("Reset icon"), Kind::Secondary, 80.0).clicked() {
-                                host.reset_app_icon(app).map(|()| crate::icons::set_custom(ui.ctx(), app.id, None))
-                            } else {
-                                Ok(())
-                            };
-                            if let Err(error) = result {
-                                failure = Some(format!("{}: {error}", app.name));
-                            }
-                        });
-                    });
-                });
-            }
-        });
-        if let Some(message) = failure {
-            self.toast_from_ui(message, true);
-        }
-    }
-
-    fn settings_appearance(&mut self, ui: &mut Ui) {
-        let mut theme_choice = self.settings.theme;
-        let modes = ThemeChoice::ALL.map(|c| (c, Cell { label: c.label(), tip: c.label(), count: None }));
-        let previous_scale = self.settings.text_scale_pct;
-        let icon_sizes = |ui: &mut Ui, icon_size: &mut crate::settings::IconSize| {
-            use crate::settings::IconSize;
-            let sizes = [(IconSize::Small, tl!("Small")), (IconSize::Medium, tl!("Medium")), (IconSize::Large, tl!("Large"))];
-            widgets::cells(ui, icon_size, &sizes.map(|(size, label)| (size, Cell { label, tip: label, count: None })));
-        };
-        crate::settings_general::rows_card(ui, |ui| {
-            setting_row(ui, tl!("Mode"), tl!("Follow the system or choose a mode."), |ui, _| {
-                widgets::cells(ui, &mut theme_choice, &modes);
-            });
-            setting_row(ui, tl!("Theme"), tl!("Launcher color palette."), |ui, label| {
-                if self.flags.themecraft_sync {
-                    let mut selected = "ArtCraft";
-                    egui::ComboBox::from_id_salt("appearance-theme")
-                        .selected_text(selected)
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut selected, "ArtCraft", "ArtCraft");
-                        })
-                        .response
-                        .labelled_by(label);
-                } else {
-                    ui.label("ArtCraft");
-                }
-            });
-            setting_row(ui, tl!("Density"), tl!("Comfortable gives controls more room."), |ui, _| {
-                widgets::cells(
-                    ui,
-                    &mut self.settings.compact_density,
-                    &[
-                        (true, Cell { label: tl!("Compact"), tip: tl!("Compact"), count: None }),
-                        (false, Cell { label: tl!("Comfortable"), tip: tl!("Comfortable"), count: None }),
-                    ],
-                );
-            });
-            setting_row(ui, tl!("Text size"), tl!("Scales interface text."), |ui, label| {
-                let mut pct = self.settings.text_scale_pct.unwrap_or(100);
-                egui::ComboBox::from_id_salt("appearance-text-scale")
-                    .selected_text(format!("{pct}%"))
-                    .show_ui(ui, |ui| {
-                        for scale in [90, 100, 110, 125] {
-                            ui.selectable_value(&mut pct, scale, format!("{scale}%"));
-                        }
-                    })
-                    .response
-                    .labelled_by(label);
-                if pct != self.settings.text_scale_pct.unwrap_or(100) {
-                    self.settings.text_scale_pct = Some(pct);
-                }
-            });
-            setting_row(ui, tl!("Icon size"), tl!("Sets the app icon size on catalog cards."), |ui, _| {
-                icon_sizes(ui, &mut self.settings.icon_size);
-            });
-        });
-        ui.add_space(14.0);
-        if self.settings.text_scale_pct != previous_scale {
-            self.apply_text_scale(ui.ctx());
-        }
-        self.settings.theme = theme_choice;
     }
 
     /// AI agents: one switch that lets MCP clients reach every installed Craft app through the

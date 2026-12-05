@@ -764,3 +764,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio für Vinyl, Schablonen u
 	Version {version} is available	Version {version} is available
 	Up to date · checked {ago}	Up to date · checked {ago}
 	Full release notes	Full release notes
+	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
+	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
+	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Custom icon	Custom icon
+	Default icon	Default icon
+	Change	Change
+	Reset	Reset
+	Live preview	Live preview
+	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.
