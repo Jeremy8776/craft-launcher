@@ -54,11 +54,7 @@ impl Extensions {
         use crate::filter_panel;
 
         if filter_panel::header(ui) {
-            self.filter.clear();
-            self.kind.clear();
-            self.host.clear();
-            self.category.clear();
-            self.publisher = None;
+            self.reset_filters();
         }
         let items = self.page.as_ref().and_then(|page| page.as_ref().ok()).map_or(&[][..], |page| page.items.as_slice());
         let hosts: std::collections::BTreeSet<_> = items.iter().flat_map(|item| item.compatibility.iter().map(|c| c.host.clone())).collect();

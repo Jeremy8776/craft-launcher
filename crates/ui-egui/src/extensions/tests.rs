@@ -155,3 +155,18 @@ fn installed_and_updates_show_without_a_source_and_say_nothing_is_tracked() {
     harness.run_steps(3);
     assert!(harness.query_by_label("Ink Brush").is_some(), "Discover comes back");
 }
+
+#[test]
+fn clear_all_after_the_chips_removes_every_filter() {
+    let mut harness = shown(false, false);
+    harness.state_mut().filter = "Ink".into();
+    harness.state_mut().publisher = Some(false);
+    harness.run_steps(3);
+    assert!(harness.query_by_label("Ink ×").is_some(), "the search text is a removable chip");
+    assert!(harness.query_by_label("Community ×").is_some(), "the publisher filter is a removable chip");
+    harness.get_by_label("Clear all").click();
+    harness.run_steps(3);
+    let extensions = harness.state();
+    assert!(extensions.filter.is_empty() && extensions.publisher.is_none(), "Clear all removes the search text and the filters");
+    assert!(harness.query_by_label("Clear all").is_none(), "with no filter there are no chips and no Clear all");
+}

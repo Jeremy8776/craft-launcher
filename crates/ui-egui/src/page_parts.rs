@@ -1,9 +1,10 @@
 //! What a catalogue page shows around its listing, the same on every page (Apps, Nightly, Fonts,
 //! Extensions): the removable filter chips under the toolbar, and what stands in for the listing
-//! when there is nothing to list ([`empty`]). A page supplies only the text and acts on the click.
+//! when there is nothing to list ([`empty`]), when it is still loading ([`loading`]) or when it
+//! could not be loaded ([`error`]). A page supplies only the text and acts on the click.
 //!
 //! Invariants: colours come only from [`Tokens`]; a chip's accessible name is its text followed
-//! by " ×"; the stand-in is centred in the page's column.
+//! by " ×"; the stand-ins are centred in the page's column, under the same clear space.
 
 use egui::{RichText, Ui};
 
@@ -31,4 +32,27 @@ pub(crate) fn empty(ui: &mut Ui, text: &str) {
     ui.vertical_centered(|ui| {
         widgets::hud(ui, text, t.muted);
     });
+}
+
+/// What a page shows while its listing loads.
+pub(crate) fn loading(ui: &mut Ui) {
+    ui.add_space(STAND_IN_TOP);
+    ui.vertical_centered(|ui| {
+        ui.spinner();
+    });
+}
+
+/// What a page shows when its listing could not be loaded: `message` (when there is one) and a
+/// Retry button. Returns whether Retry was pressed.
+pub(crate) fn error(ui: &mut Ui, message: Option<&str>) -> bool {
+    let t = Tokens::get(ui.ctx());
+    ui.add_space(STAND_IN_TOP);
+    ui.vertical_centered(|ui| {
+        if let Some(message) = message {
+            ui.label(RichText::new(message).color(t.muted));
+            ui.add_space(8.0);
+        }
+        widgets::button(ui, tl!("Retry"), widgets::Kind::Secondary, 0.0).clicked()
+    })
+    .inner
 }

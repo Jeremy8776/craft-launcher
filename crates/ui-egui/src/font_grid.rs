@@ -464,7 +464,7 @@ impl FontGrid {
             });
         }
         if shown.is_empty() {
-            ui.label(tl!("No fonts found"));
+            crate::page_parts::empty(ui, tl!("No fonts found"));
             return;
         }
         // Owned: the views below also change `settings` (the favourites).

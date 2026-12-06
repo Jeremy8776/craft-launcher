@@ -106,6 +106,16 @@ impl Extensions {
         self.installed = Some(installed);
     }
 
+    /// Clears the search text and every filter: Reset in the Filters popover and Clear all after
+    /// the chips.
+    pub(super) fn reset_filters(&mut self) {
+        self.filter.clear();
+        self.kind.clear();
+        self.host.clear();
+        self.category.clear();
+        self.publisher = None;
+    }
+
     /// Whether the chosen tab has nothing behind it: Updates always, and Installed until a
     /// backend reports what is installed. The page then says so instead of listing anything.
     fn untracked(&self) -> bool {
@@ -176,31 +186,39 @@ impl Extensions {
         }
         self.load(ui.ctx(), backend);
         if self.pending.is_some() {
-            ui.spinner();
+            crate::page_parts::loading(ui);
             return;
         }
         let Some(Ok(page)) = &self.page else {
-            if let Some(Err(message)) = &self.page {
-                ui.label(message);
-            }
-            if ui.button(tl!("Retry")).clicked() {
+            let message = self.page.as_ref().and_then(|page| page.as_ref().err()).map(String::as_str);
+            if crate::page_parts::error(ui, message) {
                 self.page = None;
             }
             return;
         };
         if self.publisher.is_some() || [&self.host, &self.category, &self.kind, &self.filter].iter().any(|s| !s.is_empty()) {
+            let mut clear_all = false;
             ui.horizontal_wrapped(|ui| {
+                use crate::page_parts::chip;
                 for value in [&mut self.host, &mut self.category, &mut self.kind, &mut self.filter] {
-                    if !value.is_empty() && ui.button(format!("{value} ×")).clicked() {
+                    if !value.is_empty() && chip(ui, value) {
                         value.clear();
                     }
                 }
                 if let Some(official) = self.publisher
-                    && ui.button(format!("{} ×", if official { tl!("Official") } else { tl!("Community") })).clicked()
+                    && chip(ui, if official { tl!("Official") } else { tl!("Community") })
                 {
                     self.publisher = None;
                 }
+                clear_all = crate::page_parts::clear_all(ui);
             });
+            if clear_all {
+                // As `reset_filters`, field by field: the catalog page is still borrowed here.
+                for value in [&mut self.host, &mut self.category, &mut self.kind, &mut self.filter] {
+                    value.clear();
+                }
+                self.publisher = None;
+            }
             ui.add_space(12.0);
         }
         let installed_only = self.tab == Tab::Installed;
@@ -224,7 +242,7 @@ impl Extensions {
         ui.scope(|ui| {
             ui.set_width(ui.available_width());
             if visible.is_empty() {
-                ui.label(tl!("No matching extensions"));
+                crate::page_parts::empty(ui, tl!("No matching extensions"));
                 return;
             }
             if (installed_only || self.list) && ui.available_width() >= 900.0 {
@@ -460,12 +478,12 @@ impl Extensions {
         }
         let next = page.next_offset.filter(|n| *n > self.offset);
         ui.horizontal(|ui| {
-            if self.offset > 0 && ui.button(tl!("Previous")).clicked() {
+            if self.offset > 0 && widgets::button(ui, tl!("Previous"), widgets::Kind::Secondary, 0.0).clicked() {
                 self.offset = self.offset.saturating_sub(24);
                 self.page = None;
             }
             if let Some(next) = next
-                && ui.button(tl!("Next")).clicked()
+                && widgets::button(ui, tl!("Next"), widgets::Kind::Secondary, 0.0).clicked()
             {
                 self.offset = next;
                 self.page = None;
