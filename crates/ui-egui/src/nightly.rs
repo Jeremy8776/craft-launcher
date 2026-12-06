@@ -109,7 +109,7 @@ fn build_line(ui: &mut Ui, footer: &Footer, tokens: &Tokens, size: egui::Vec2, i
     }
 }
 
-/// A card's build line: an optional state ("Installed"), then the build. No download size and no
+/// A card's build line: an optional state ("Last seen"), then the build. No download size and no
 /// lifetime download total: Nightly does not need them (Jeremy, 04/12 and 05/12).
 fn build_meta(state: Option<&str>, version: Option<&str>) -> String {
     let build = version.map(|v| nightly_build_label(v).unwrap_or_else(|| v.to_owned()));
@@ -1117,7 +1117,8 @@ impl LauncherUi {
             Some(candidate) if installed => (None, Some(candidate)),
             Some(candidate) if can_install => (None, Some(candidate)),
             Some(candidate) => (Some(tl!("Last seen")), Some(candidate)),
-            None if installed => (Some(tl!("Installed")), installed_version.as_deref()),
+            // No "Installed": the Open button already says it (Jeremy, 06/12).
+            None if installed => (None, installed_version.as_deref()),
             None => (None, None),
         };
         let meta = build_meta(state, shown);
@@ -3124,8 +3125,10 @@ mod polish_tests {
             assert!(harness.query_by_label("Check for updates to see what’s available.").is_none());
             harness.get_by_role_and_label(egui::accesskit::Role::DisclosureTriangle, "Check details");
             // The card still names the build it last saw; its exact version is on hover.
-            let state = if installed.is_some() { "Installed · " } else { "Last seen · " };
-            assert!(harness.query_all_by_label_contains(state).count() >= 1, "the line says {state}");
+            // An installed copy's line is the build alone; a build not installed says "Last seen".
+            let last_seen = harness.query_all_by_label_contains("Last seen · ").count();
+            assert_eq!(last_seen >= 1, installed.is_none(), "only a build that is not installed says Last seen");
+            assert!(harness.query_by_label_contains("Installed · ").is_none(), "the line does not say Installed");
             hover_build_line(&mut harness, "Build f0e5170");
             harness.get_by_label_contains(CURRENT);
             assert!(harness.query_by_label("Not checked yet").is_none());
@@ -3156,13 +3159,13 @@ mod polish_tests {
         assert!(harness.query_by_label_contains(EARLIER_SAME_DAY).is_none(), "the offer names the available build");
         harness.state_mut().as_mut().unwrap().nightly.statuses.get_mut("photocraft").unwrap().stale = true;
         harness.run_steps(5);
-        assert!(harness.query_all_by_label_contains("Installed · ").count() >= 1, "the line says Installed");
+        assert!(harness.query_by_label_contains("Installed · ").is_none(), "the line does not say Installed");
         hover_build_line(&mut harness, "Build f0e5170");
         harness.get_by_label_contains(EARLIER_SAME_DAY);
         assert!(harness.query_by_label_contains(CURRENT).is_none(), "don’t show a stale candidate next to an installed copy");
         harness.state_mut().as_mut().unwrap().settings.nightly_enabled = false;
         harness.run_steps(5);
-        assert!(harness.query_all_by_label_contains("Installed · ").count() >= 1, "the line says Installed");
+        assert!(harness.query_by_label_contains("Installed · ").is_none(), "the line does not say Installed");
         hover_build_line(&mut harness, "Build f0e5170");
         harness.get_by_label_contains(EARLIER_SAME_DAY);
         assert!(harness.query_by_label_contains(CURRENT).is_none());
