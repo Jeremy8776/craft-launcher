@@ -92,12 +92,8 @@ fn app_row(ui: &mut Ui, app_use: &AiAppUse) {
     let label = line.label(name).id;
     line.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.add_enabled_ui(false, |ui| {
-            egui::ComboBox::from_id_salt(("ai-app-choice", &app_use.app))
-                .selected_text(app_use.connections.join(", "))
-                .width(CHOICE_W.min(ui.available_width()))
-                .show_ui(ui, |_| {})
-                .response
-                .labelled_by(label)
+            let width = CHOICE_W.min(ui.available_width());
+            crate::settings_dialog::picker(ui, ("ai-app-choice", &app_use.app), app_use.connections.join(", "), width, label, |_| {})
                 .on_disabled_hover_text(coming_later());
         });
     });

@@ -84,14 +84,9 @@ impl LauncherUi {
             setting_row(ui, tl!("Theme"), tl!("Launcher color palette."), |ui, label| {
                 if self.flags.themecraft_sync {
                     let mut selected = "ArtCraft";
-                    egui::ComboBox::from_id_salt("appearance-theme")
-                        .selected_text(selected)
-                        .width(PICKER_W)
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut selected, "ArtCraft", "ArtCraft");
-                        })
-                        .response
-                        .labelled_by(label);
+                    crate::settings_dialog::picker(ui, "appearance-theme", selected, PICKER_W, label, |ui| {
+                        ui.selectable_value(&mut selected, "ArtCraft", "ArtCraft");
+                    });
                 } else {
                     ui.label("ArtCraft");
                 }
@@ -102,16 +97,11 @@ impl LauncherUi {
             });
             setting_row(ui, tl!("Text size"), tl!("Scales text only. Controls and icons stay the same size."), |ui, label| {
                 let mut pct = self.settings.text_scale_pct.unwrap_or(100);
-                egui::ComboBox::from_id_salt("appearance-text-scale")
-                    .selected_text(format!("{pct}%"))
-                    .width(PICKER_W)
-                    .show_ui(ui, |ui| {
-                        for scale in [90, 100, 110, 125] {
-                            ui.selectable_value(&mut pct, scale, format!("{scale}%"));
-                        }
-                    })
-                    .response
-                    .labelled_by(label);
+                crate::settings_dialog::picker(ui, "appearance-text-scale", format!("{pct}%"), PICKER_W, label, |ui| {
+                    for scale in [90, 100, 110, 125] {
+                        ui.selectable_value(&mut pct, scale, format!("{scale}%"));
+                    }
+                });
                 if pct != self.settings.text_scale_pct.unwrap_or(100) {
                     self.settings.text_scale_pct = Some(pct);
                 }

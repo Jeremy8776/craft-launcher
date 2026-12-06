@@ -127,6 +127,24 @@ pub(crate) fn context_card(ui: &mut Ui, title: &str, height: f32, body: impl FnO
 
 impl LauncherUi {
     fn visible_settings_categories(&self) -> Vec<Category> {
+/// A dropdown in a Settings row, drawn as the toolbar's (`bar::dropdown_style`). `shown` is the
+/// text of the chosen entry, `width` the width of the box and `label` the id of the row's visible
+/// name, which names the dropdown for assistive technology. `choices` fills the list.
+pub(crate) fn picker<R>(
+    ui: &mut Ui,
+    salt: impl std::hash::Hash + std::fmt::Debug,
+    shown: impl Into<egui::WidgetText>,
+    width: f32,
+    label: egui::Id,
+    choices: impl FnOnce(&mut Ui) -> R,
+) -> egui::Response {
+    ui.scope(|ui| {
+        crate::bar::dropdown_style(ui);
+        egui::ComboBox::from_id_salt(salt).selected_text(shown).width(width).show_ui(ui, choices).response.labelled_by(label)
+    })
+    .inner
+}
+
         use Category::*;
         [General, Updates, Appearance, Storage, Agents, AiConnections, Fonts, Extensions, Advanced]
             .into_iter()
@@ -353,16 +371,11 @@ impl LauncherUi {
                 .or(Some(PackageKind::Msi));
             row(ui, tl!("Install new apps as"), 210.0, &mut |ui, label| {
                 let shown = choice.map_or_else(|| crate::i18n::t(PackageKind::Msi.label()), |kind| crate::i18n::t(kind.label()));
-                egui::ComboBox::from_id_salt("windows-kind")
-                    .selected_text(shown)
-                    .width(210.0)
-                    .show_ui(ui, |ui| {
-                        for kind in [PackageKind::Msi, PackageKind::PortableZip] {
-                            ui.selectable_value(&mut choice, Some(kind), crate::i18n::t(kind.label()));
-                        }
-                    })
-                    .response
-                    .labelled_by(label);
+                picker(ui, "windows-kind", shown, 210.0, label, |ui| {
+                    for kind in [PackageKind::Msi, PackageKind::PortableZip] {
+                        ui.selectable_value(&mut choice, Some(kind), crate::i18n::t(kind.label()));
+                    }
+                });
             });
             self.settings.preferred_kinds = choice.into_iter().collect();
             note(ui, tl!("Updates always use the format an app was installed with."));
@@ -389,22 +402,17 @@ impl LauncherUi {
             row(ui, tl!("Install new apps as"), 210.0, &mut |ui, label| {
                 let default_label = tl!("Auto");
                 let shown = choice.map_or(default_label, |k| crate::i18n::t(k.label()));
-                egui::ComboBox::from_id_salt("kind")
-                    .selected_text(shown)
-                    .width(210.0)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut choice, None, default_label);
-                        for k in [PackageKind::Deb, PackageKind::Rpm, PackageKind::ArchPkg, PackageKind::Flatpak, PackageKind::AppImage] {
-                            ui.selectable_value(&mut choice, Some(k), crate::i18n::t(k.label()));
-                        }
-                        // The tarball is unpacked and run inside the launcher's own sandbox, so it
-                        // is only ever on offer there (as the fallback when the host has no Flatpak).
-                        if is_flatpak {
-                            ui.selectable_value(&mut choice, Some(PackageKind::TarGz), crate::i18n::t(PackageKind::TarGz.label()));
-                        }
-                    })
-                    .response
-                    .labelled_by(label);
+                picker(ui, "kind", shown, 210.0, label, |ui| {
+                    ui.selectable_value(&mut choice, None, default_label);
+                    for k in [PackageKind::Deb, PackageKind::Rpm, PackageKind::ArchPkg, PackageKind::Flatpak, PackageKind::AppImage] {
+                        ui.selectable_value(&mut choice, Some(k), crate::i18n::t(k.label()));
+                    }
+                    // The tarball is unpacked and run inside the launcher's own sandbox, so it
+                    // is only ever on offer there (as the fallback when the host has no Flatpak).
+                    if is_flatpak {
+                        ui.selectable_value(&mut choice, Some(PackageKind::TarGz), crate::i18n::t(PackageKind::TarGz.label()));
+                    }
+                });
             });
             if choice != original {
                 self.settings.preferred_kinds_explicit = Some(choice.is_some());

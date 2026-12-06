@@ -222,17 +222,13 @@ impl LauncherUi {
         let mut lang_code = self.settings.language.clone();
         let installed = self.cjk_font;
         setting_row(ui, tl!("Language"), tl!("The launcher follows your system language unless you pick one."), |ui, label| {
-            egui::ComboBox::from_id_salt("language")
-                .selected_text(Settings::language_label(&lang_code, installed))
-                .width(172.0)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut lang_code, Settings::LANGUAGE_AUTO.to_string(), tl!("Automatic"));
-                    for lang in crate::i18n::Lang::for_picker() {
-                        ui.selectable_value(&mut lang_code, lang.code().to_string(), Settings::language_label(lang.code(), installed));
-                    }
-                })
-                .response
-                .labelled_by(label);
+            let shown = Settings::language_label(&lang_code, installed);
+            crate::settings_dialog::picker(ui, "language", shown, 172.0, label, |ui| {
+                ui.selectable_value(&mut lang_code, Settings::LANGUAGE_AUTO.to_string(), tl!("Automatic"));
+                for lang in crate::i18n::Lang::for_picker() {
+                    ui.selectable_value(&mut lang_code, lang.code().to_string(), Settings::language_label(lang.code(), installed));
+                }
+            });
         });
         if lang_code != self.settings.language {
             self.settings.language = lang_code;

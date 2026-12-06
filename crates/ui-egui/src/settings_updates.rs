@@ -37,16 +37,11 @@ impl LauncherUi {
         rows_card(ui, |ui| {
             let mut every = self.settings.check_every;
             setting_row(ui, tl!("Check for updates"), tl!("How often the launcher looks for new versions."), |ui, label| {
-                egui::ComboBox::from_id_salt("every")
-                    .selected_text(every.label())
-                    .width(PICKER_W)
-                    .show_ui(ui, |ui| {
-                        for e in CheckEvery::ALL {
-                            ui.selectable_value(&mut every, e, e.label());
-                        }
-                    })
-                    .response
-                    .labelled_by(label);
+                crate::settings_dialog::picker(ui, "every", every.label(), PICKER_W, label, |ui| {
+                    for e in CheckEvery::ALL {
+                        ui.selectable_value(&mut every, e, e.label());
+                    }
+                });
             });
             self.settings.check_every = every;
             if self.caps.manage_apps
@@ -82,17 +77,13 @@ impl LauncherUi {
                     tl!("Simultaneous downloads"),
                     tl!("Downloads running together share your connection, so each one is slower."),
                     |ui, label| {
-                        egui::ComboBox::from_id_salt("at_once")
-                            .selected_text(if at_once == 0 { no_limit.clone() } else { at_once.to_string() })
-                            .width(PICKER_W)
-                            .show_ui(ui, |ui| {
-                                for n in 1..=4 {
-                                    ui.selectable_value(&mut at_once, n, n.to_string());
-                                }
-                                ui.selectable_value(&mut at_once, 0, no_limit.clone());
-                            })
-                            .response
-                            .labelled_by(label);
+                        let shown = if at_once == 0 { no_limit.clone() } else { at_once.to_string() };
+                        crate::settings_dialog::picker(ui, "at_once", shown, PICKER_W, label, |ui| {
+                            for n in 1..=4 {
+                                ui.selectable_value(&mut at_once, n, n.to_string());
+                            }
+                            ui.selectable_value(&mut at_once, 0, no_limit.clone());
+                        });
                     },
                 );
                 self.settings.simultaneous_downloads = at_once;
