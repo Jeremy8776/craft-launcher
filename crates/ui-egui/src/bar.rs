@@ -8,6 +8,7 @@
 
 use egui::{CornerRadius, Rect, Sense, Ui, vec2};
 
+use crate::buttons::{Mark, Tone};
 use crate::theme::Tokens;
 
 /// The height of every toolbar control.
@@ -93,21 +94,9 @@ pub(crate) fn text_button(ui: &mut Ui, label: &str) -> egui::Response {
 /// A square icon control in the same hairline box as the refresh control, lit the same way on
 /// hover. `glyph` is a name [`crate::icons::glyph`] knows; `tip` is its accessible name and hover text.
 pub fn icon_button(ui: &mut Ui, glyph: &str, tip: &str) -> egui::Response {
-    let t = Tokens::get(ui.ctx());
-    let size = 36.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
-    let hovered = resp.hovered();
-    let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::ZERO, if hovered { t.hover } else { t.control });
-    p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
-    if let Some(icon) = crate::icons::glyph(glyph) {
-        egui::Image::new(icon)
-            .tint(if hovered { t.ink_strong } else { t.muted })
-            .paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
-    }
-    crate::widgets::paint_focus(ui, &resp, &t);
+    let resp = crate::buttons::square(ui, Mark::Named(glyph), Tone::Raised, false);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tip));
-    resp.on_hover_text(tip).on_hover_cursor(egui::CursorIcon::PointingHand)
+    resp.on_hover_text(tip)
 }
 
 /// The card order's lock, joined to Sort: a square filled like the Sort box, inverted while the
@@ -148,22 +137,7 @@ pub fn update_all_button(ui: &mut Ui, updates: usize) -> egui::Response {
 /// The refresh control: a 36 px square in a hairline box. While `busy` it shows a spinner and
 /// ignores clicks.
 pub fn refresh_button(ui: &mut Ui, tip: &str, busy: bool) -> egui::Response {
-    let t = Tokens::get(ui.ctx());
-    let size = 36.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(size, size), if busy { Sense::hover() } else { Sense::click() });
-    let hovered = resp.hovered() && !busy;
-    let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::ZERO, if hovered { t.hover } else { t.control });
-    p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
-    if busy {
-        egui::Spinner::new().size(16.0).color(t.muted).paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
-    } else if let Some(icon) = crate::icons::glyph("refresh-cw") {
-        egui::Image::new(icon)
-            .tint(if hovered { t.ink_strong } else { t.muted })
-            .paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
-    }
-    crate::widgets::paint_focus(ui, &resp, &t);
+    let resp = crate::buttons::square(ui, Mark::Named("refresh-cw"), Tone::Raised, busy);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !busy && ui.is_enabled(), tip));
-    let resp = resp.on_hover_text(tip);
-    if busy { resp } else { resp.on_hover_cursor(egui::CursorIcon::PointingHand) }
+    resp.on_hover_text(tip)
 }
