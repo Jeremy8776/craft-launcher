@@ -389,10 +389,10 @@ fn update_check_due(last: Option<i64>, now: i64, every: i64) -> bool {
 /// Where a catalogue page is drawn: the whole panel under the header (`room`), the centred
 /// column its content keeps to (`rail`), and whether the header already holds the search field.
 #[derive(Clone, Copy)]
-struct PagePlace {
-    room: egui::Rect,
-    rail: egui::Rect,
-    header_has_search: bool,
+pub(crate) struct PagePlace {
+    pub(crate) room: egui::Rect,
+    pub(crate) rail: egui::Rect,
+    pub(crate) header_has_search: bool,
 }
 
 impl LauncherUi {
@@ -1480,7 +1480,7 @@ impl LauncherUi {
     }
 
     /// Calls `part` through the live-reload table in a live build, and directly otherwise.
-    fn hot(&mut self, ui: &mut egui::Ui, part: fn(&mut Self, &mut egui::Ui)) {
+    pub(crate) fn hot(&mut self, ui: &mut egui::Ui, part: fn(&mut Self, &mut egui::Ui)) {
         #[cfg(feature = "live-ui-hotpatch")]
         subsecond::HotFn::current(part).call((self, ui));
         #[cfg(not(feature = "live-ui-hotpatch"))]
@@ -1497,7 +1497,7 @@ impl LauncherUi {
     /// things in that area and scroll away with the content: pinned over it they cut each row off
     /// mid-card. Once the toolbar has scrolled out of sight, a Back to top icon appears at the
     /// bottom right of the rail to bring it back. `key` names the scroll area.
-    fn scrolling_page(
+    pub(crate) fn scrolling_page(
         &mut self,
         ui: &mut egui::Ui,
         place: PagePlace,
