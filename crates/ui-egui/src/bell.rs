@@ -123,7 +123,9 @@ impl LauncherUi {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     let target_page = self.notice_pages.get(&n.id).copied().filter(|&page| page != crate::Page::Extensions || self.flags.extensions);
-                    if (n.link.is_some() || target_page.is_some()) && ui.button(tl!("View announcement")).clicked() {
+                    if (n.link.is_some() || target_page.is_some())
+                        && widgets::button(ui, tl!("View announcement"), widgets::Kind::Secondary, 0.0).clicked()
+                    {
                         self.settings.read_notices.insert(n.id.clone());
                         if let Some(page) = target_page {
                             self.set_page(page);
@@ -133,7 +135,7 @@ impl LauncherUi {
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button(tl!("Dismiss")).clicked() {
+                        if widgets::button(ui, tl!("Dismiss"), widgets::Kind::Secondary, 0.0).clicked() {
                             dismissed = Some(n.id.clone());
                         }
                     });

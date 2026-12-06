@@ -23,6 +23,10 @@ const MARK: f32 = 16.0;
 pub(crate) enum Mark<'a> {
     /// An icon by the name [`crate::icons::glyph`] knows. An unknown name shows nothing.
     Named(&'a str),
+    /// An icon the caller already holds (the header's Bell and Gear).
+    Image(egui::ImageSource<'static>),
+    /// One of the launcher's painter-drawn symbols.
+    Drawn(crate::widgets::Glyph),
 }
 
 /// How the square is filled and inked.
@@ -30,6 +34,10 @@ pub(crate) enum Mark<'a> {
 pub(crate) enum Tone {
     /// The raised control fill with a muted mark; the hover fill and strong ink under the pointer.
     Raised,
+    /// The sunken fill of the box it is joined to (Sort), otherwise as [`Tone::Raised`].
+    Sunken,
+    /// The lit state of a toggle: inverted, under the pointer or not.
+    Lit,
 }
 
 /// Draws one icon square and returns its response, with the pointing hand over it while it can be
@@ -42,6 +50,9 @@ pub(crate) fn square(ui: &mut Ui, mark: Mark<'_>, tone: Tone, busy: bool) -> Res
     let (fill, ink) = match (tone, hovered) {
         (Tone::Raised, true) => (t.hover, t.ink_strong),
         (Tone::Raised, false) => (t.control, t.muted),
+        (Tone::Sunken, true) => (t.hover, t.ink_strong),
+        (Tone::Sunken, false) => (t.sunken, t.muted),
+        (Tone::Lit, _) => (t.invert_bg, t.invert_fg),
     };
     let p = ui.painter();
     // Fill first, then the edge, so the hover fill never hides a hairline shared with a neighbour.
@@ -57,6 +68,10 @@ pub(crate) fn square(ui: &mut Ui, mark: Mark<'_>, tone: Tone, busy: bool) -> Res
                     egui::Image::new(icon).tint(ink).paint_at(ui, middle);
                 }
             }
+            Mark::Image(icon) => {
+                egui::Image::new(icon).tint(ink).paint_at(ui, middle);
+            }
+            Mark::Drawn(glyph) => crate::widgets::paint_glyph(p, rect, glyph, ink),
         }
     }
     crate::widgets::paint_focus(ui, &resp, &t);

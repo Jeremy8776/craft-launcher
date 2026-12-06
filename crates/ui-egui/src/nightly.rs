@@ -685,10 +685,8 @@ impl LauncherUi {
                         }
                     });
                 }
-                let label = tl!("Nightly settings");
-                let size = egui::vec2(crate::widgets::button_width(ui, label, 0.0), 36.0);
                 // The toolbar's hairline, as on Update all beside it (Jeremy, 05/12).
-                if crate::widgets::sized_button(ui, label, label, crate::widgets::Kind::Toolbar, size).clicked() {
+                if crate::bar::text_button(ui, tl!("Nightly settings")).clicked() {
                     self.dialog = Some(crate::app::Dialog::Settings);
                 }
             });
@@ -948,7 +946,7 @@ impl LauncherUi {
                     ui.add(
                         egui::Label::new(tl!("Separate installs, settings and data. Turning this off keeps installed copies and their data.")).wrap(),
                     );
-                    if ui.button(tl!("Turn off developer builds")).clicked() {
+                    if crate::widgets::button(ui, tl!("Turn off developer builds"), crate::widgets::Kind::Secondary, 0.0).clicked() {
                         self.act(UiAction::NightlyConsent(false));
                     }
                 });
@@ -963,7 +961,7 @@ impl LauncherUi {
                         .wrap(),
                     );
                     // Only Settings may enable the channel; this page only manages retained copies.
-                    if ui.button(tl!("Settings")).clicked() {
+                    if crate::widgets::button(ui, tl!("Settings"), crate::widgets::Kind::Secondary, 0.0).clicked() {
                         self.dialog = Some(crate::app::Dialog::Settings);
                     }
                 });
@@ -1360,13 +1358,13 @@ impl LauncherUi {
                 ui.add(egui::Label::new(tl!("Only this developer build will be removed. Stable copies and user data are kept.")).wrap());
                 ui.add_space(16.0);
                 ui.horizontal_wrapped(|ui| {
-                    let no = ui.button(tl!("Cancel"));
+                    let no = crate::widgets::button(ui, tl!("Cancel"), crate::widgets::Kind::Secondary, 0.0);
                     if self.nightly.uninstall_focus {
                         no.request_focus();
                         self.nightly.uninstall_focus = false;
                     }
                     cancel = no.clicked();
-                    remove = ui.button(tl!("Uninstall developer build")).clicked();
+                    remove = crate::widgets::button(ui, tl!("Uninstall developer build"), crate::widgets::Kind::Danger, 0.0).clicked();
                 });
             });
             if remove {

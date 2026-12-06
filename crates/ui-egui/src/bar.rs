@@ -3,10 +3,12 @@
 //! card order's lock and a plain icon button. A page supplies only labels, choices and state; a
 //! new toolbar control goes here, not into one page.
 //!
+//! The icon squares are drawn by `buttons::square`; this file gives each its name and state.
+//!
 //! Invariants: every control is [`H`] tall; every colour comes from [`Tokens`]; nothing here owns
 //! state, the caller passes the value in; every control exposes its visible label or its tip.
 
-use egui::{CornerRadius, Rect, Sense, Ui, vec2};
+use egui::{Ui, vec2};
 
 use crate::buttons::{Mark, Tone};
 use crate::theme::Tokens;
@@ -25,14 +27,9 @@ pub(crate) fn tabs<T: PartialEq + Copy>(ui: &mut Ui, value: &mut T, options: &[(
 /// name is "View" with `current` as its value; the hover text names `current` and `next`, the
 /// view a click moves to. The caller changes the view on a click.
 pub(crate) fn view_button(ui: &mut Ui, glyph: &str, current: &str, next: &str) -> egui::Response {
-    let t = Tokens::get(ui.ctx());
-    let (rect, response) = ui.allocate_exact_size(vec2(H, H), Sense::click());
-    ui.painter().rect(rect, CornerRadius::ZERO, if response.hovered() { t.hover } else { t.control }, t.hairline(), egui::StrokeKind::Inside);
-    if let Some(icon) = crate::icons::glyph(glyph) {
-        egui::Image::new(icon).tint(t.ink).paint_at(ui, Rect::from_center_size(rect.center(), vec2(17.0, 17.0)));
-    }
+    let response = crate::buttons::square(ui, Mark::Named(glyph), Tone::Raised, false);
     response.widget_info(|| {
-        let mut info = egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("View"));
+        let mut info = egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tl!("View"));
         info.current_text_value = Some(current.to_string());
         info
     });
@@ -105,20 +102,10 @@ pub fn icon_button(ui: &mut Ui, glyph: &str, tip: &str) -> egui::Response {
 /// says what a click does.
 pub fn lock_toggle(ui: &mut Ui, locked: bool, name: &str, tip: &str) -> egui::Response {
     use crate::widgets::Glyph;
-    let t = Tokens::get(ui.ctx());
-    let (rect, resp) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
-    let (fill, ink) = match (locked, resp.hovered()) {
-        (false, _) => (t.invert_bg, t.invert_fg),
-        (true, true) => (t.hover, t.ink_strong),
-        (true, false) => (t.sunken, t.muted),
-    };
-    let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::ZERO, fill);
-    p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
-    crate::widgets::paint_glyph(p, rect, if locked { Glyph::Lock } else { Glyph::LockOpen }, ink);
-    crate::widgets::paint_focus(ui, &resp, &t);
+    let (mark, tone) = if locked { (Glyph::Lock, Tone::Sunken) } else { (Glyph::LockOpen, Tone::Lit) };
+    let resp = crate::buttons::square(ui, Mark::Drawn(mark), tone, false);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), !locked, name));
-    resp.on_hover_text(tip).on_hover_cursor(egui::CursorIcon::PointingHand)
+    resp.on_hover_text(tip)
 }
 
 /// The toolbar's Update all button, joined to the refresh control on its right. The Apps and
@@ -130,7 +117,7 @@ pub fn update_all_button(ui: &mut Ui, updates: usize) -> egui::Response {
     let label = if updates == 1 { tl!("Update 1 app").to_string() } else { fmt(tl!("Update all ({count})"), &[("count", &count)]) };
     // The button shows "Update all", so its accessible name starts with that caption.
     let name = fmt(tl!("Update all ({count})"), &[("count", &count)]);
-    let size = vec2(104.0 + crate::widgets::JOINED_OVERLAP, 36.0);
+    let size = vec2(104.0 + crate::widgets::JOINED_OVERLAP, H);
     crate::widgets::sized_button(ui, tl!("Update all"), &name, crate::widgets::Kind::Toolbar, size).on_hover_text(label)
 }
 
