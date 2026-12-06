@@ -93,15 +93,18 @@ impl Extensions {
     pub(super) fn listing_table(ui: &mut Ui, listings: &[&Listing], t: &Tokens, detail: &mut Option<(String, String)>) {
         use egui_extras::{Column, TableBuilder};
 
-        let width = ui.available_width();
+        use crate::table::{HEADER_H, SIDE};
+
         let row_spacing = ui.spacing().item_spacing;
-        egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(23, 0)).show(ui, |ui| {
+        let side = f32::from(SIDE);
+        // The frame, heading row and dividers every table shares (`table.rs`).
+        crate::table::frame(ui, SIDE, |ui| {
             ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
             let left = ui.cursor().left();
             let top = ui.cursor().top();
-            let head = egui::Rect::from_min_size(egui::pos2(left - 23.0, top), egui::vec2(width - 2.0, 36.0));
-            ui.painter().rect_filled(head, 0.0, t.context_surface);
             let inner = ui.available_width();
+            let edges = egui::Rangef::new(left - side, left + inner + side);
+            crate::table::header_band(ui, egui::Rect::from_x_y_ranges(edges, top..=top + HEADER_H));
             TableBuilder::new(ui)
                 .vscroll(false)
                 .striped(false)
@@ -110,10 +113,10 @@ impl Extensions {
                 .column(Column::exact(inner * 0.19).clip(true))
                 .column(Column::remainder())
                 .column(Column::exact(inner * 0.15))
-                .header(36.0, |mut row| {
+                .header(HEADER_H, |mut row| {
                     for label in [tl!("Extensions"), tl!("Works with"), tl!("Version"), tl!("Actions")] {
                         row.col(|ui| {
-                            widgets::hud(ui, label, t.table_heading());
+                            crate::table::heading(ui, label);
                         });
                     }
                 })
@@ -160,11 +163,10 @@ impl Extensions {
                     }
                 });
             for index in 1..listings.len() {
-                let y = top + 36.0 + index as f32 * 80.0;
-                ui.painter().rect_filled(egui::Rect::from_min_size(egui::pos2(left, y), egui::vec2(inner, 1.0)), 0.0, t.table_divider);
+                crate::table::rule(ui, edges, top + HEADER_H + index as f32 * 80.0);
             }
             let (footer, _) = ui.allocate_exact_size(egui::vec2(inner, 54.0), egui::Sense::hover());
-            let background = footer.expand2(egui::vec2(23.0, 0.0));
+            let background = footer.expand2(egui::vec2(side, 0.0));
             ui.painter().rect_filled(background, 0.0, t.context_surface);
             ui.painter().hline(background.x_range(), footer.top(), t.hairline());
             ui.scope_builder(egui::UiBuilder::new().max_rect(footer).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {

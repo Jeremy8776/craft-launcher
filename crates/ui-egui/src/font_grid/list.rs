@@ -16,10 +16,10 @@ use egui::{Align, Layout, Rangef, Rect, RichText, Ui, UiBuilder, vec2};
 
 use super::{FontGrid, LibraryFamily, scroll};
 use crate::settings::FontSettings;
+use crate::table::HEADER_H;
 use crate::theme::Tokens;
 use crate::widgets;
 
-const HEADER_H: f32 = 36.0;
 const MIN_ROW_H: f32 = 54.0;
 /// Space above and below the specimen line in a row: 54 px rows at the default 28 pt preview,
 /// as epic #1803 (P4-5) asks. The design's Fonts / List frame draws 80 px rows.
@@ -136,12 +136,13 @@ impl FontGrid {
     ) {
         let t = Tokens::get(ui.ctx());
         let row_h = row_height(settings.size);
-        egui::Frame::new().fill(t.surface).stroke(t.hairline()).show(ui, |ui| {
+        // The frame, heading row, dividers and row hover every table shares (`table.rs`). This
+        // table places its own columns from edge to edge, so the frame adds no side room.
+        crate::table::frame(ui, 0, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEADER_H), egui::Sense::hover());
             let cols = columns(head.x_range());
-            ui.painter().rect_filled(head, 0.0, t.table_header);
-            ui.painter().rect_filled(Rect::from_min_max(head.left_bottom() - vec2(0.0, 1.0), head.right_bottom()), 0.0, t.line);
+            crate::table::header_band(ui, head);
             let headings = [
                 (Some(cols.name), tl!("Font")),
                 (Some(cols.preview), tl!("Preview")),
@@ -156,7 +157,7 @@ impl FontGrid {
                     range = Rangef::new(range.center() - width / 2.0, range.center() + width / 2.0);
                 }
                 cell(ui, Rect::from_x_y_ranges(range, head.y_range()), Layout::left_to_right(Align::Center), ("font-list-heading", label), |ui| {
-                    widgets::hud(ui, label, t.table_heading());
+                    crate::table::heading(ui, label);
                 });
             }
             let held = egui::Id::unique("font-list-held");
@@ -167,11 +168,10 @@ impl FontGrid {
                 for row in rows.range.clone() {
                     let Some(item) = shown.get(row).and_then(|i| self.families.get(*i)).cloned() else { continue };
                     let area = rows.rect(row);
-                    if ui.rect_contains_pointer(area) {
-                        ui.painter().rect_filled(area, 0.0, t.table_row_hover);
+                    crate::table::row_hover(ui, area);
+                    if row + 1 < shown.len() {
+                        crate::table::rule(ui, area.x_range(), area.bottom());
                     }
-                    let rule = Rect::from_min_max(area.left_bottom() + vec2(PAD, -1.0), area.right_bottom() - vec2(PAD, 0.0));
-                    ui.painter().rect_filled(rule, 0.0, t.table_divider);
                     let salt = ("font-list-row", item.family.as_str(), item.source.as_str());
                     cell(ui, area, Layout::left_to_right(Align::Center), salt, |ui| {
                         self.row(ui, area, cols, catalog, store, settings, &item, sample, &t)
