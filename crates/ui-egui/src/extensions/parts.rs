@@ -8,6 +8,46 @@ use crate::i18n::fmt;
 use crate::theme::Tokens;
 use crate::widgets;
 
+/// The icon that stands for a kind of extension.
+pub(super) fn kind_glyph(kind: &str) -> &'static str {
+    match kind.to_ascii_lowercase().as_str() {
+        "theme" => "palette",
+        "brushes" => "paintbrush",
+        "plugin" => "puzzle",
+        _ => "boxes",
+    }
+}
+
+/// A kind as the catalog names it, with a capital first letter.
+pub(super) fn kind_name(kind: &str) -> String {
+    let mut name = kind.to_owned();
+    if let Some(first) = name.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    name
+}
+
+/// The star beside a rating.
+pub(super) fn star(ui: &mut Ui, t: &Tokens) {
+    if let Some(star) = crate::icons::glyph("star-filled") {
+        ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
+    }
+}
+
+/// The apps a listing works with: each Craft app as its icon, `size` wide and named for
+/// assistive technology, and any other host as text.
+pub(super) fn hosts(ui: &mut Ui, item: &Listing, size: f32) {
+    for host in &item.compatibility {
+        if let Some(app) = artcraft_launcher_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(&host.host))
+            && let Some(icon) = crate::icons::app_image(ui.ctx(), app.id, true)
+        {
+            ui.add(icon.fit_to_exact_size(egui::Vec2::splat(size)).alt_text(&host.host)).on_hover_text(&host.host);
+        } else {
+            ui.small(&host.host);
+        }
+    }
+}
+
 impl Extensions {
     /// What the Extensions page puts in the shared Filters popover (`crate::filter_panel`).
     pub(super) fn filters(&mut self, ui: &mut Ui) {
@@ -82,13 +122,7 @@ impl Extensions {
                         body.row(80.0, |mut row| {
                             row.col(|ui| {
                                 ui.spacing_mut().item_spacing = row_spacing;
-                                let glyph = match item.details.kind.to_ascii_lowercase().as_str() {
-                                    "theme" => "palette",
-                                    "brushes" => "paintbrush",
-                                    "plugin" => "puzzle",
-                                    _ => "boxes",
-                                };
-                                if let Some(icon) = crate::icons::glyph(glyph) {
+                                if let Some(icon) = crate::icons::glyph(kind_glyph(&item.details.kind)) {
                                     ui.add(egui::Image::new(icon).fit_to_exact_size(egui::Vec2::splat(44.0)).tint(t.accent_ink));
                                 }
                                 ui.vertical(|ui| {
@@ -99,14 +133,7 @@ impl Extensions {
                             });
                             row.col(|ui| {
                                 ui.spacing_mut().item_spacing.x = 6.0;
-                                for host in &item.compatibility {
-                                    let app = artcraft_launcher_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(&host.host));
-                                    if let Some(image) = app.and_then(|app| crate::icons::app_image(ui.ctx(), app.id, true)) {
-                                        ui.add(image.fit_to_exact_size(egui::Vec2::splat(22.0)).alt_text(&host.host)).on_hover_text(&host.host);
-                                    } else {
-                                        ui.small(&host.host);
-                                    }
-                                }
+                                hosts(ui, item, 22.0);
                             });
                             row.col(|ui| {
                                 ui.vertical(|ui| {
@@ -165,9 +192,7 @@ impl Extensions {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 let mut facts = Vec::new();
                 if let Some(rating) = item.details.rating_average {
-                    if let Some(star) = crate::icons::glyph("star-filled") {
-                        ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
-                    }
+                    star(ui, t);
                     ui.label(format!("{rating:.1} ({})", item.details.review_count));
                     facts.push(String::new());
                 }
@@ -181,15 +206,7 @@ impl Extensions {
             ui.add_space(12.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
-                for host in &item.compatibility {
-                    if let Some(app) = artcraft_launcher_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(&host.host))
-                        && let Some(icon) = crate::icons::app_image(ui.ctx(), app.id, true)
-                    {
-                        ui.add(icon.fit_to_exact_size(egui::Vec2::splat(32.0)).alt_text(&host.host)).on_hover_text(&host.host);
-                    } else {
-                        ui.small(&host.host);
-                    }
-                }
+                hosts(ui, item, 32.0);
                 if let Some(url) = item.project_page()
                     && widgets::labelled_button(ui, "craft.ing ↗", &format!("craft.ing ↗ · {}", item.name), widgets::Kind::Primary, 120.0).clicked()
                 {
@@ -205,20 +222,15 @@ impl Extensions {
     }
 
     pub(super) fn card(ui: &mut Ui, item: &artcraft_launcher_core::extensions::Listing, height: f32, t: &Tokens) {
-        egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(20).show(ui, |ui| {
+        let salt = ("extension-card", &item.namespace.handle, &item.path_slug);
+        crate::card_parts::framed(ui, salt, egui::Margin::same(20), |ui| {
             ui.set_width(ui.available_width());
             ui.set_min_height(height);
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 18.0;
                 let (tile, _) = ui.allocate_exact_size(egui::Vec2::splat(72.0), egui::Sense::hover());
                 ui.painter().rect_filled(tile, 0.0, t.context_surface);
-                let shape = match item.details.kind.to_lowercase().as_str() {
-                    "theme" => "palette",
-                    "brushes" => "paintbrush",
-                    "plugin" => "puzzle",
-                    _ => "boxes",
-                };
-                if let Some(icon) = crate::icons::glyph(shape) {
+                if let Some(icon) = crate::icons::glyph(kind_glyph(&item.details.kind)) {
                     egui::Image::new(icon).tint(t.accent_ink).paint_at(ui, egui::Rect::from_center_size(tile.center(), egui::Vec2::splat(34.0)));
                 }
                 ui.vertical(|ui| {
@@ -226,11 +238,7 @@ impl Extensions {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     ui.horizontal(|ui| {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let mut kind = item.details.kind.clone();
-                            if let Some(first) = kind.get_mut(..1) {
-                                first.make_ascii_uppercase();
-                            }
-                            ui.label(egui::RichText::new(kind).color(t.muted));
+                            ui.label(egui::RichText::new(kind_name(&item.details.kind)).color(t.muted));
                             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                                 ui.add(egui::Label::new(egui::RichText::new(&item.name).size(17.0).strong().color(t.ink_strong)).truncate());
                             });
@@ -241,9 +249,7 @@ impl Extensions {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if let Some(rating) = item.details.rating_average {
                                 ui.label(format!("{rating:.1} ({})", item.details.review_count));
-                                if let Some(star) = crate::icons::glyph("star-filled") {
-                                    ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
-                                }
+                                star(ui, t);
                             }
                             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                                 let publisher = if item.details.official { tl!("ArtCraft") } else { tl!("Community") };
@@ -273,15 +279,7 @@ impl Extensions {
                             if !item.compatibility.is_empty() {
                                 ui.label(egui::RichText::new(tl!("Works with")).small().color(t.muted));
                             }
-                            for host in &item.compatibility {
-                                if let Some(app) = artcraft_launcher_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(&host.host))
-                                    && let Some(icon) = crate::icons::app_image(ui.ctx(), app.id, true)
-                                {
-                                    ui.add(icon.fit_to_exact_size(egui::Vec2::splat(24.0)).alt_text(&host.host)).on_hover_text(&host.host);
-                                } else {
-                                    ui.small(&host.host);
-                                }
-                            }
+                            hosts(ui, item, 24.0);
                         });
                         if let (Some(count), Some(size)) = (&item.details.downloads_label, &item.details.size_label) {
                             ui.label(

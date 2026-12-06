@@ -13,14 +13,11 @@ use serde::Deserialize;
 use crate::settings::FontSettings;
 
 #[cfg_attr(feature = "live-ui-hotpatch", inline(never))]
-fn live_font_surface(ui: &Ui, rect: egui::Rect) {
-    let t = Tokens::get(ui.ctx());
-    ui.painter().rect(rect, egui::CornerRadius::ZERO, t.surface, t.hairline(), egui::StrokeKind::Inside);
+fn live_font_surface(ui: &Ui, rect: egui::Rect, hover: f32) {
+    crate::card_parts::surface(ui, rect, hover, false);
     #[cfg(feature = "live-ui-hotpatch")]
     ui.ctx().data_mut(|data| data.insert_temp(egui::Id::unique("rust-ui-live-font-marker"), 1_u64));
 }
-
-use crate::theme::Tokens;
 
 mod cards;
 mod controls;

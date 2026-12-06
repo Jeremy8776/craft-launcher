@@ -1180,7 +1180,8 @@ impl LauncherUi {
         let rect = ui.max_rect();
         ui.allocate_rect(rect, egui::Sense::hover());
         let geometry = CardGeometry::new(rect, icon_size, true);
-        ui.painter().rect(rect, 0.0, tokens.surface, tokens.hairline(), egui::StrokeKind::Inside);
+        // The same surface as an Apps card: its edge lights on hover.
+        crate::card_parts::surface(ui, rect, crate::card_parts::hover(ui, rect, ("nightly-card-hover", entry.app.id)), false);
         // The same drag mark as an Apps card (`card_order`).
         self.order_mark(ui, crate::card_order::card_mark_zone(rect), entry.app.id, entry.app.name);
         let part = |ui: &mut Ui, salt: &'static str, rect: egui::Rect, layout: Layout| {

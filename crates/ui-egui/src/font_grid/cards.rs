@@ -18,7 +18,6 @@ use crate::theme::Tokens;
 
 const MIN_CARD_HEIGHT: f32 = 156.0;
 const MIN_CARD_WIDTH: f32 = 340.0;
-const CARD_GAP: f32 = 18.0;
 const MAX_COLUMNS: f32 = 6.0;
 /// The preview size the narrowest card is drawn for. A larger preview widens it in proportion.
 const BASE_SIZE: f32 = 28.0;
@@ -37,9 +36,9 @@ pub(super) fn min_card_width(size: u16) -> f32 {
     MIN_CARD_WIDTH * (f32::from(size) / BASE_SIZE).max(1.0)
 }
 
-/// How many cards share a row `width` wide.
-pub(super) fn columns(width: f32, size: u16) -> usize {
-    ((width + CARD_GAP) / (min_card_width(size) + CARD_GAP)).floor().clamp(1.0, MAX_COLUMNS) as usize
+/// How many cards share a row `width` wide, with `gap` between them.
+pub(super) fn columns(width: f32, size: u16, gap: f32) -> usize {
+    ((width + gap) / (min_card_width(size) + gap)).floor().clamp(1.0, MAX_COLUMNS) as usize
 }
 
 impl FontGrid {
@@ -54,13 +53,16 @@ impl FontGrid {
         sample: &str,
     ) {
         let t = Tokens::get(ui.ctx());
-        let columns = columns(ui.available_width(), settings.size);
-        let width = (ui.available_width() - (columns - 1) as f32 * CARD_GAP) / columns as f32;
+        // The same gaps as the Apps grid.
+        let gap = crate::catalog_layout::CatalogLayout::gap(ui.ctx().content_rect().width());
+        let row_gap = crate::card_parts::CARD_ROW_GAP;
+        let columns = columns(ui.available_width(), settings.size, gap);
+        let width = (ui.available_width() - (columns - 1) as f32 * gap) / columns as f32;
         let height = card_height(settings.size);
         ui.add_space(18.0);
-        ui.spacing_mut().item_spacing.y = CARD_GAP;
+        ui.spacing_mut().item_spacing.y = row_gap;
         let held = egui::Id::unique("font-library-held");
-        let layout = scroll::Layout { columns, pitch: height + CARD_GAP };
+        let layout = scroll::Layout { columns, pitch: height + row_gap };
         let mut area = egui::ScrollArea::vertical().id_salt("font-library");
         if let Some(offset) = scroll::restore(ui.ctx(), held, layout) {
             area = area.vertical_scroll_offset(offset);
@@ -76,11 +78,12 @@ impl FontGrid {
                         continue;
                     };
                     let family = self.typeface(ui, catalog, &item);
-                    let rect = Rect::from_min_size(area.min + vec2((width + CARD_GAP) * column as f32, 0.0), vec2(width, height));
+                    let rect = Rect::from_min_size(area.min + vec2((width + gap) * column as f32, 0.0), vec2(width, height));
+                    let hover = crate::card_parts::hover(ui, rect, ("font-card-hover", &item.family, &item.source));
                     #[cfg(feature = "live-ui-hotpatch")]
-                    subsecond::HotFn::current(super::live_font_surface as fn(&Ui, Rect)).call((&*ui, rect));
+                    subsecond::HotFn::current(super::live_font_surface as fn(&Ui, Rect, f32)).call((&*ui, rect, hover));
                     #[cfg(not(feature = "live-ui-hotpatch"))]
-                    super::live_font_surface(ui, rect);
+                    super::live_font_surface(ui, rect, hover);
                     let mut card = ui.new_child(UiBuilder::new().id_salt(("font-preview", &item.family, &item.source)).max_rect(rect.shrink(20.0)));
                     // The fixed parts hang from the card's bottom edge; the specimen has the rest.
                     let rule = rect.bottom() - FOOT;
@@ -127,6 +130,9 @@ impl FontGrid {
 mod tests {
     use super::*;
 
+    /// A gap between cards, as the page passes one in.
+    const GAP: f32 = 20.0;
+
     #[test]
     fn a_card_always_has_room_for_the_specimen_line() {
         for size in 12..=120 {
@@ -140,20 +146,20 @@ mod tests {
     #[test]
     fn a_larger_preview_never_adds_columns_and_ends_at_one() {
         for width in [700.0, 1100.0, 1400.0, 2400.0] {
-            let counts: Vec<_> = (12..=120).map(|size| columns(width, size)).collect();
+            let counts: Vec<_> = (12..=120).map(|size| columns(width, size, GAP)).collect();
             assert!(counts.windows(2).all(|pair| pair[1] <= pair[0]), "{width}: {counts:?}");
             assert!(counts.iter().all(|count| *count >= 1));
         }
-        assert!(columns(1400.0, 28) > columns(1400.0, 64));
-        assert_eq!(columns(1400.0, 120), 1, "the largest preview gets the full width");
+        assert!(columns(1400.0, 28, GAP) > columns(1400.0, 64, GAP));
+        assert_eq!(columns(1400.0, 120, GAP), 1, "the largest preview gets the full width");
     }
 
     #[test]
     fn cards_in_a_row_are_never_narrower_than_the_size_asks() {
         for size in [12, 28, 48, 96] {
             for width in [900.0, 1400.0, 2000.0] {
-                let count = columns(width, size);
-                let card = (width - (count - 1) as f32 * CARD_GAP) / count as f32;
+                let count = columns(width, size, GAP);
+                let card = (width - (count - 1) as f32 * GAP) / count as f32;
                 assert!(count == 1 || card >= min_card_width(size), "{size} pt in {width}: {count} cards of {card}");
             }
         }

@@ -257,8 +257,10 @@ impl Extensions {
                 }
                 return;
             }
-            ui.spacing_mut().item_spacing.x = 24.0;
-            let cols = ((ui.available_width() + 24.0) / 560.0).floor().clamp(1.0, 6.0) as usize;
+            // The same gaps as the Apps grid.
+            let gap = crate::catalog_layout::CatalogLayout::gap(ui.ctx().content_rect().width());
+            ui.spacing_mut().item_spacing.x = gap;
+            let cols = ((ui.available_width() + gap) / (536.0 + gap)).floor().clamp(1.0, 6.0) as usize;
             let browsing = filter.is_empty() && self.host.is_empty() && self.kind.is_empty() && self.category.is_empty() && self.publisher.is_none();
             let spotlight = if cols > 1 && browsing {
                 // A rating counts once three people have reviewed, so one five-star review does not lead the page.
@@ -276,7 +278,7 @@ impl Extensions {
             };
             if let Some(spotlight) = spotlight {
                 ui.horizontal_top(|ui| {
-                    let width = ui.available_width() - 24.0;
+                    let width = ui.available_width() - gap;
                     ui.vertical(|ui| {
                         ui.set_width(width * (880.0 / 1340.0));
                         Self::spotlight(ui, spotlight, &t, &mut self.detail);
@@ -310,13 +312,7 @@ impl Extensions {
                                         ui.spacing_mut().item_spacing.x = 12.0;
                                         ui.add_space(22.0);
                                         ui.label(egui::RichText::new(format!("{:02}", index + 1)).family(crate::theme::mono()).color(t.muted));
-                                        let shape = match item.details.kind.to_ascii_lowercase().as_str() {
-                                            "theme" => "palette",
-                                            "brushes" => "paintbrush",
-                                            "plugin" => "puzzle",
-                                            _ => "boxes",
-                                        };
-                                        if let Some(icon) = crate::icons::glyph(shape) {
+                                        if let Some(icon) = crate::icons::glyph(parts::kind_glyph(&item.details.kind)) {
                                             ui.add(egui::Image::new(icon).fit_to_exact_size(egui::Vec2::splat(20.0)).tint(t.accent_ink));
                                         }
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -326,13 +322,8 @@ impl Extensions {
                                                     .family(crate::theme::mono())
                                                     .color(t.ink_strong),
                                             );
-                                            if let Some(star) = crate::icons::glyph("star-filled") {
-                                                ui.add(egui::Image::new(star).fit_to_exact_size(egui::Vec2::splat(14.0)).tint(t.line_strong));
-                                            }
-                                            let mut kind = item.details.kind.clone();
-                                            if let Some(first) = kind.get_mut(..1) {
-                                                first.make_ascii_uppercase();
-                                            }
+                                            parts::star(ui, &t);
+                                            let kind = parts::kind_name(&item.details.kind);
                                             let facts: Vec<&str> = [kind.as_str(), item.details.downloads_label.as_deref().unwrap_or_default()]
                                                 .into_iter()
                                                 .filter(|s| !s.is_empty())
@@ -369,14 +360,8 @@ impl Extensions {
                             let count = page.items.iter().filter(|p| p.compatibility.iter().any(|c| c.host == *host)).count();
                             let (rect, tile_response) = ui.allocate_exact_size(egui::vec2(tile, 64.0), egui::Sense::click());
                             tile_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-                            let edge = if tile_response.has_focus() {
-                                egui::Stroke::new(1.0, t.focus)
-                            } else if tile_response.hovered() {
-                                egui::Stroke::new(1.0, t.card_hover_border)
-                            } else {
-                                t.hairline()
-                            };
-                            ui.painter().rect(rect, 0.0, t.surface, edge, egui::StrokeKind::Inside);
+                            let lit = crate::card_parts::hover(ui, rect, ("extension-app-tile", *host));
+                            crate::card_parts::surface(ui, rect, lit, tile_response.has_focus());
                             let mut text_left = rect.left() + 14.0;
                             if let Some(image) = app.and_then(|app| crate::icons::app_image(ui.ctx(), app.id, true)) {
                                 image.paint_at(ui, egui::Rect::from_min_size(egui::pos2(text_left, rect.center().y - 18.0), egui::Vec2::splat(36.0)));
@@ -435,7 +420,7 @@ impl Extensions {
                             Self::card(cell, item, 150.0, &t);
                         }
                     });
-                    ui.add_space(16.0);
+                    ui.add_space((crate::card_parts::CARD_ROW_GAP - ui.spacing().item_spacing.y).max(0.0));
                 }
             }
         });
