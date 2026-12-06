@@ -60,19 +60,16 @@ impl FontGrid {
         let width = (ui.available_width() - (columns - 1) as f32 * gap) / columns as f32;
         let height = card_height(settings.size);
         ui.add_space(18.0);
-        ui.spacing_mut().item_spacing.y = row_gap;
         let held = egui::Id::unique("font-library-held");
         let layout = scroll::Layout { columns, pitch: height + row_gap };
-        let mut area = egui::ScrollArea::vertical().id_salt("font-library");
-        if let Some(offset) = scroll::restore(ui.ctx(), held, layout) {
-            area = area.vertical_scroll_offset(offset);
-        }
-        let output = area.show_rows(ui, height, shown.len().div_ceil(columns), |ui, range| {
-            for row in range {
+        // The page shell scrolls; only the rows in sight are drawn.
+        let rows = scroll::rows(ui, held, layout, height, shown.len().div_ceil(columns));
+        {
+            for row in rows.range.clone() {
                 let Some(items) = shown.get(row * columns..((row + 1) * columns).min(shown.len())) else {
                     continue;
                 };
-                let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), egui::Sense::hover());
+                let area = rows.rect(row);
                 for (column, i) in items.iter().enumerate() {
                     let Some(item) = self.families.get(*i).cloned() else {
                         continue;
@@ -121,8 +118,8 @@ impl FontGrid {
                     });
                 }
             }
-        });
-        scroll::remember(ui.ctx(), held, layout, output.state.clamped_offset().y);
+        }
+        ui.add_space(24.0);
     }
 }
 

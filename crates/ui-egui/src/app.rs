@@ -1378,6 +1378,12 @@ impl LauncherUi {
                 self.extensions_shell(ui, room, rail, header_has_search);
                 return;
             }
+            // So does Fonts (`fonts.rs`).
+            #[cfg(not(target_arch = "wasm32"))]
+            if !settings_page && self.page == Page::Fonts {
+                self.fonts_shell(ui, PagePlace { room, rail, header_has_search });
+                return;
+            }
             ui.scope_builder(egui::UiBuilder::new().max_rect(rail), |ui| {
                 if settings_page {
                     ui.add_space(20.0);
@@ -1396,14 +1402,6 @@ impl LauncherUi {
                 if !library_page {
                     let top = if header_has_search { 24 } else { 12 };
                     egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top, bottom: 0 }).show(ui, |ui| self.toolbar(ui));
-                }
-                #[cfg(not(target_arch = "wasm32"))]
-                if self.page == Page::Fonts {
-                    let top = if header_has_search { 24 } else { 12 };
-                    egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top, bottom: 0 }).show(ui, |ui| {
-                        self.fonts.ui(ui, &mut self.settings.fonts);
-                    });
-                    return;
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 self.fonts.hidden();
@@ -1487,7 +1485,7 @@ impl LauncherUi {
         part(self, ui);
     }
 
-    /// The shell every catalogue page shares (Apps, Nightly and Extensions), so the pages behave the same
+    /// The shell every catalogue page shares (Apps, Nightly, Fonts and Extensions), so the pages behave the same
     /// (Jeremy, 05/12): one place owns scrolling, the search, the toolbar's place and Back to top.
     /// A new page-level behaviour goes here, not into one page.
     ///

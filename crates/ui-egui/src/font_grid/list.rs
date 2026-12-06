@@ -24,8 +24,8 @@ const MIN_ROW_H: f32 = 54.0;
 /// Space above and below the specimen line in a row: 54 px rows at the default 28 pt preview,
 /// as epic #1803 (P4-5) asks. The design's Fonts / List frame draws 80 px rows.
 const ROW_PAD: f32 = 9.0;
-/// Clear space under the table, so its bottom border shows above the status bar.
-const BOTTOM_GAP: f32 = 16.0;
+/// Clear space under the table, at the end of the page.
+const BOTTOM_GAP: f32 = 24.0;
 const PAD: f32 = 24.0;
 const NAME_W: f32 = 220.0;
 const NAME_GAP: f32 = 20.0;
@@ -136,7 +136,6 @@ impl FontGrid {
     ) {
         let t = Tokens::get(ui.ctx());
         let row_h = row_height(settings.size);
-        let rows_height = (ui.available_height() - BOTTOM_GAP - HEADER_H - 2.0).max(row_h);
         egui::Frame::new().fill(t.surface).stroke(t.hairline()).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEADER_H), egui::Sense::hover());
@@ -162,14 +161,12 @@ impl FontGrid {
             }
             let held = egui::Id::unique("font-list-held");
             let layout = scroll::Layout { columns: 1, pitch: row_h };
-            let mut rows = egui::ScrollArea::vertical().id_salt("font-list").auto_shrink(false).max_height(rows_height);
-            if let Some(offset) = scroll::restore(ui.ctx(), held, layout) {
-                rows = rows.vertical_scroll_offset(offset);
-            }
-            let output = rows.show_rows(ui, row_h, shown.len(), |ui, range| {
-                for row in range {
+            // The page shell scrolls; only the rows in sight are drawn.
+            let rows = scroll::rows(ui, held, layout, row_h, shown.len());
+            {
+                for row in rows.range.clone() {
                     let Some(item) = shown.get(row).and_then(|i| self.families.get(*i)).cloned() else { continue };
-                    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), row_h), egui::Sense::hover());
+                    let area = rows.rect(row);
                     if ui.rect_contains_pointer(area) {
                         ui.painter().rect_filled(area, 0.0, t.table_row_hover);
                     }
@@ -180,9 +177,9 @@ impl FontGrid {
                         self.row(ui, area, cols, catalog, store, settings, &item, sample, &t)
                     });
                 }
-            });
-            scroll::remember(ui.ctx(), held, layout, output.state.clamped_offset().y);
+            }
         });
+        ui.add_space(BOTTOM_GAP);
     }
 
     #[expect(clippy::too_many_arguments, reason = "one row reads the shared catalog, store and settings and the row's own geometry")]

@@ -1,12 +1,14 @@
-//! Holds a Fonts view on the same font while its layout changes: the preview size slider changes
-//! the row height and, in the grid, how many cards share a row, and a plain pixel offset would
-//! then show different fonts.
+//! The even rows of a Fonts view inside the page shell's scroll area: only the rows in sight are
+//! drawn ([`rows`]), and the view holds on the same font while its layout changes. The preview
+//! size slider changes the row height and, in the grid, how many cards share a row, and a plain
+//! pixel offset would then show different fonts.
 //!
-//! Invariant: while the layout keeps changing (a slider drag), the held font does not move, so
-//! dragging there and back returns to the same place. It is read from the scroll offset again
-//! only on a frame whose layout matches the last one, which is when the user has scrolled.
+//! Invariants: the rows drawn cover the visible part of the list and never leave it. While the
+//! layout keeps changing (a slider drag), the held font does not move, so dragging there and back
+//! returns to the same place. It is read from the scroll offset again only on a frame whose
+//! layout matches the last one, which is when the user has scrolled.
 
-use egui::{Context, Id};
+use egui::{Context, Id, Rangef, Rect, Ui, vec2};
 
 /// What decides where an item sits in a scrolled view of even rows.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,9 +57,74 @@ pub(super) fn remember(ctx: &Context, id: Id, now: Layout, offset: f32) {
     });
 }
 
+/// The rows of a list that are in sight, and where each one is.
+pub(super) struct Rows {
+    /// The rows to draw.
+    pub range: std::ops::Range<usize>,
+    area: Rect,
+    pitch: f32,
+    height: f32,
+}
+
+impl Rows {
+    /// Where `row` is drawn.
+    pub(super) fn rect(&self, row: usize) -> Rect {
+        Rect::from_min_size(self.area.min + vec2(0.0, row as f32 * self.pitch), vec2(self.area.width(), self.height))
+    }
+}
+
+/// The rows, out of `count`, that a view spanning `view` shows of a list starting at `top` with
+/// `pitch` between row tops. A row partly in sight counts.
+fn visible(top: f32, view: Rangef, pitch: f32, count: usize) -> std::ops::Range<usize> {
+    if pitch <= 0.0 || count == 0 {
+        return 0..0;
+    }
+    let first = (((view.min - top) / pitch).floor().max(0.0) as usize).min(count);
+    let last = (((view.max - top) / pitch).ceil().max(0.0) as usize).min(count);
+    first..last.max(first)
+}
+
+/// Takes the room `count` rows `height` tall need in the page's scroll area and returns the ones
+/// in sight. `layout.pitch` is the distance between row tops; `id` names the view, so it holds on
+/// the same font when `layout` changes.
+pub(super) fn rows(ui: &mut Ui, id: Id, layout: Layout, height: f32, count: usize) -> Rows {
+    let gap = (layout.pitch - height).max(0.0);
+    let total = (count as f32 * layout.pitch - gap).max(0.0);
+    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), total), egui::Sense::hover());
+    let view = ui.clip_rect().y_range();
+    // How far the list is scrolled past the top of the view.
+    let offset = (view.min - area.top()).max(0.0);
+    if let Some(wanted) = restore(ui.ctx(), id, layout) {
+        // The shell's scroll area takes this at the end of the frame. Content moves down for a
+        // positive value, so a larger offset is a negative move.
+        ui.scroll_with_delta_animation(vec2(0.0, offset - wanted), egui::style::ScrollAnimation::none());
+    }
+    remember(ui.ctx(), id, layout, offset);
+    Rows { range: visible(area.top(), view, layout.pitch, count), area, pitch: layout.pitch, height }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_rows_drawn_cover_the_view_and_stay_inside_the_list() {
+        let (pitch, count) = (50.0, 40);
+        for scrolled in [0.0, 10.0, 49.0, 50.0, 725.0, 1900.0, 5000.0] {
+            let view = Rangef::new(100.0, 400.0);
+            let top = 100.0 - scrolled;
+            let range = visible(top, view, pitch, count);
+            assert!(range.end <= count, "{scrolled}: {range:?} leaves the list");
+            for row in 0..count {
+                let (row_top, row_bottom) = (top + row as f32 * pitch, top + (row + 1) as f32 * pitch);
+                let in_sight = row_bottom > view.min && row_top < view.max;
+                assert!(!in_sight || range.contains(&row), "{scrolled}: row {row} is in sight but not in {range:?}");
+            }
+            assert!(range.len() <= 8, "{scrolled}: {range:?} draws rows far out of sight");
+        }
+        assert!(visible(900.0, Rangef::new(100.0, 400.0), pitch, count).is_empty(), "a list below the view draws nothing");
+        assert!(visible(0.0, Rangef::new(100.0, 400.0), 0.0, count).is_empty());
+    }
 
     fn frame(ctx: &Context, id: Id, layout: Layout, scrolled: f32) -> f32 {
         let offset = restore(ctx, id, layout).unwrap_or(scrolled);

@@ -295,15 +295,39 @@ impl FontsTab {
         }
     }
 
-    /// Stops the catalog watch while another page is drawn; the next [`FontsTab::ui`] restarts it.
+    /// Stops the catalog watch while another page is drawn; the next [`FontsTab::toolbar`] restarts it.
     pub(crate) fn hidden(&mut self) {
         self.watch = None;
     }
 
-    /// Draws the page into `ui`: the grid or the framed list, as the page's view switch says.
-    pub(crate) fn ui(&mut self, ui: &mut egui::Ui, settings: &mut FontSettings) {
+    /// The page's toolbar: the tabs, the count, the category, Filters and the view button.
+    pub(crate) fn toolbar(&mut self, ui: &mut egui::Ui, settings: &mut FontSettings) {
         self.watch_catalog(ui.ctx());
-        self.grid.show(ui, &self.catalog, &self.installer, settings);
+        self.grid.toolbar(ui, &self.catalog, &self.installer, settings);
+    }
+
+    /// The page under its toolbar: the preview bar, then the grid or the framed list, as the
+    /// page's view button says.
+    pub(crate) fn body(&mut self, ui: &mut egui::Ui, settings: &mut FontSettings) {
+        self.grid.body(ui, &self.catalog, &self.installer, settings);
+    }
+}
+
+impl crate::app::LauncherUi {
+    /// The Fonts page, in the same shell as the Apps page: one scroll area, toolbar place and
+    /// Back to top.
+    pub(crate) fn fonts_shell(&mut self, ui: &mut egui::Ui, place: crate::app::PagePlace) {
+        // Live-reload boundaries: edits anywhere under the Fonts toolbar or page apply in place.
+        let toolbar: fn(&mut Self, &mut egui::Ui) = |this, ui| this.hot(ui, Self::fonts_toolbar);
+        self.scrolling_page(ui, place, egui::ScrollArea::vertical(), "fonts-page", toolbar, |this, ui| this.hot(ui, Self::fonts_body));
+    }
+
+    fn fonts_toolbar(&mut self, ui: &mut egui::Ui) {
+        self.fonts.toolbar(ui, &mut self.settings.fonts);
+    }
+
+    fn fonts_body(&mut self, ui: &mut egui::Ui) {
+        self.fonts.body(ui, &mut self.settings.fonts);
     }
 }
 

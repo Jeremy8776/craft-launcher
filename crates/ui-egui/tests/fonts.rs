@@ -459,3 +459,30 @@ fn screenshots() {
         h.run_steps(20);
     });
 }
+
+/// Fonts is drawn in the shell the Apps page uses: its toolbar scrolls away with the fonts, and
+/// Back to top shows once it is out of sight and brings it back.
+#[test]
+fn the_fonts_toolbar_scrolls_away_and_back_to_top_brings_it_back() {
+    let (mut h, _) = launcher("back-to-top", "en");
+    h.set_size(egui::vec2(1180.0, 600.0));
+    fonts_page(&mut h);
+    let toolbar = h.get_by_label("All fonts").rect();
+    assert!(h.query_by_label("Back to top").is_none(), "nothing to go back to at the top of the page");
+    h.event(egui::Event::PointerMoved(egui::pos2(300.0, 400.0)));
+    h.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -600.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.run_steps(30);
+    let scrolled = h.get_by_label("All fonts").rect();
+    assert!(scrolled.bottom() < toolbar.top(), "the toolbar scrolled away with the fonts: {toolbar:?} -> {scrolled:?}");
+    assert!(h.query_all_by_label("Install").next().is_some(), "the rows in sight are drawn after scrolling");
+    h.get_by_label("Back to top").click();
+    h.run_steps(30);
+    assert_eq!(h.get_by_label("All fonts").rect(), toolbar, "the page is back at its top");
+    assert!(h.query_by_label("Back to top").is_none());
+}

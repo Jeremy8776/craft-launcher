@@ -124,6 +124,9 @@ pub(crate) struct FontGrid {
     /// The family being installed, and the install's result.
     job: Option<(String, mpsc::Receiver<Result<Installed, String>>)>,
     message: Option<String>,
+    /// The families that pass the filters, in the chosen order, as indexes into `families`. The
+    /// toolbar works it out each frame (it shows the count) and the body draws from it.
+    shown: Vec<usize>,
 }
 
 /// The grid keeps its own sentence, but the table's explicit alphabet and numeral presets
@@ -367,7 +370,9 @@ impl FontGrid {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui, catalog: &Arc<Catalog>, store: &Arc<dyn Installer>, settings: &mut FontSettings) {
+    /// The page's toolbar. It runs first in a frame: it also takes in the catalog, the previews
+    /// and a finished install, and works out which families the body shows.
+    pub fn toolbar(&mut self, ui: &mut Ui, catalog: &Arc<Catalog>, store: &Arc<dyn Installer>, settings: &mut FontSettings) {
         self.refresh(catalog, store);
         self.poll_previews(ui, store);
         if let Some((_, rx)) = &self.job {
@@ -429,7 +434,13 @@ impl FontGrid {
                 crate::bar::count(ui, &count);
             });
         });
-        ui.add_space(10.0);
+        self.shown = shown;
+    }
+
+    /// The page under its toolbar: the preview bar, the filter chips, then the cards or the list.
+    /// The page shell owns the scrolling.
+    pub fn body(&mut self, ui: &mut Ui, catalog: &Arc<Catalog>, store: &Arc<dyn Installer>, settings: &mut FontSettings) {
+        let shown = self.shown.clone();
         font_preview_bar(ui, settings);
         if let Some(message) = &self.message {
             let response = ui.label(message);
