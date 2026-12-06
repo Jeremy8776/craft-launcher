@@ -7,7 +7,7 @@ use std::sync::{Arc, mpsc};
 use craft_font_manager::Catalog;
 use craft_font_manager::index::Index;
 use craft_font_manager::store::Installer;
-use egui::{FontFamily, RichText, Ui};
+use egui::{FontFamily, Ui};
 use serde::Deserialize;
 
 use crate::settings::FontSettings;
@@ -449,9 +449,7 @@ impl FontGrid {
         let filtered = self.variable_only || [&self.source, &self.category, &self.script, &self.language, &self.query].iter().any(|s| !s.is_empty());
         if filtered {
             ui.horizontal_wrapped(|ui| {
-                // The one place the page rounds a corner: 2 px on a removable filter chip.
-                let chip =
-                    |ui: &mut Ui, text: &str| ui.add(egui::Button::new(RichText::new(format!("{text} ×")).size(12.0)).corner_radius(2.0)).clicked();
+                use crate::page_parts::chip;
                 for value in [&mut self.category, &mut self.script, &mut self.language, &mut self.source, &mut self.query] {
                     if !value.is_empty() && chip(ui, value) {
                         value.clear();
@@ -460,7 +458,7 @@ impl FontGrid {
                 if self.variable_only && chip(ui, tl!("Variable fonts")) {
                     self.variable_only = false;
                 }
-                if ui.link(tl!("Clear all")).clicked() {
+                if crate::page_parts::clear_all(ui) {
                     self.reset_filters();
                 }
             });

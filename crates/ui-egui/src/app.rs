@@ -1441,7 +1441,6 @@ impl LauncherUi {
 
     /// The Craft App Suite as cards or a table, below the toolbar.
     fn apps_page(&mut self, ui: &mut egui::Ui, room: egui::Rect, rail: egui::Rect, header_has_search: bool) {
-        let tokens = Tokens::get(ui.ctx());
         let ids = self.visible_ids();
         self.cards_on_screen.clone_from(&ids);
         // The table is wider than a narrow window: let it scroll sideways too.
@@ -1450,7 +1449,7 @@ impl LauncherUi {
             ViewMode::Table => egui::ScrollArea::both(),
         };
         let place = PagePlace { room, rail, header_has_search };
-        self.scrolling_page(ui, place, scroll, "apps-page", Self::toolbar, |this, ui| this.apps_page_body(ui, &ids, &tokens));
+        self.scrolling_page(ui, place, scroll, "apps-page", Self::toolbar, |this, ui| this.apps_page_body(ui, &ids));
     }
 
     /// The Nightly channel's page, in the same shell as the Apps page.
@@ -1548,14 +1547,11 @@ impl LauncherUi {
     }
 
     /// The cards or the table, and what ends a pin drag, inside the page's scroll area.
-    fn apps_page_body(&mut self, ui: &mut egui::Ui, ids: &[&'static str], tokens: &Tokens) {
+    fn apps_page_body(&mut self, ui: &mut egui::Ui, ids: &[&'static str]) {
         // Escape must run even when search/filter leaves no rows (grid/table skipped).
         self.clear_pin_drag_on_escape(ui);
         if ids.is_empty() {
-            ui.add_space(40.0);
-            ui.vertical_centered(|ui| {
-                crate::widgets::hud(ui, tl!("No apps match"), tokens.muted);
-            });
+            crate::page_parts::empty(ui, tl!("No apps match"));
         } else {
             // Live-reload boundary: edits anywhere under the Apps grid or table apply in place.
             // Without it the patch builds but the running page keeps calling the old code.

@@ -53,6 +53,7 @@ mod nightly;
 mod nightly_sort;
 mod notes;
 mod notes_inline;
+mod page_parts;
 pub mod settings;
 mod settings_advanced;
 mod settings_agents;
