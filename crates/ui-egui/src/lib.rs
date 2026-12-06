@@ -67,6 +67,7 @@ mod settings_general;
 mod settings_storage;
 mod settings_updates;
 mod sheet;
+mod table;
 pub mod theme;
 mod toggle;
 mod version_menu;
