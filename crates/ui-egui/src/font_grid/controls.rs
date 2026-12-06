@@ -132,11 +132,11 @@ impl FontGrid {
             ui.add_space(10.0);
             self.filter_choices(ui);
             ui.add_space(10.0);
-            filter_panel::rule(ui);
+            crate::boxes::rule(ui);
             ui.add_space(6.0);
             filter_panel::switch(ui, tl!("Variable fonts only"), tl!("Continuous weight and optical axes"), &mut self.variable_only);
             ui.add_space(6.0);
-            filter_panel::rule(ui);
+            crate::boxes::rule(ui);
             ui.add_space(9.0);
             filter_panel::label(ui, tl!("Sort by"));
             ui.add_space(5.0);

@@ -190,7 +190,7 @@ pub(crate) fn framed<R>(
     add_contents: impl FnOnce(&mut Ui) -> R,
 ) -> egui::InnerResponse<R> {
     let t = crate::theme::Tokens::get(ui.ctx());
-    let card = egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(margin).show(ui, add_contents);
+    let card = crate::boxes::surface(&t).inner_margin(margin).show(ui, add_contents);
     let rect = card.response.rect;
     ui.painter().rect_stroke(rect, egui::CornerRadius::ZERO, edge(&t, hover(ui, rect, salt), false), egui::StrokeKind::Inside);
     card

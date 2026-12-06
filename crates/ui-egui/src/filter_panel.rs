@@ -50,20 +50,13 @@ pub(crate) fn header(ui: &mut Ui) -> bool {
             });
         });
     });
-    rule(ui);
+    crate::boxes::rule(ui);
     reset
 }
 
 /// The inset block that holds the panel's rows.
 pub(crate) fn section(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
     egui::Frame::new().inner_margin(egui::Margin::symmetric(INSET, 14)).show(ui, add_contents);
-}
-
-/// A hairline across the panel, between groups of rows.
-pub(crate) fn rule(ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
-    ui.painter().rect_filled(rect, 0.0, t.table_divider);
 }
 
 /// A row's small muted caption.
@@ -199,7 +192,7 @@ pub(crate) fn segments<T: PartialEq + Copy>(ui: &mut Ui, value: &mut T, choices:
 /// the panel.
 pub(crate) fn footer(ui: &mut Ui, count: &str) {
     let t = Tokens::get(ui.ctx());
-    rule(ui);
+    crate::boxes::rule(ui);
     egui::Frame::new().inner_margin(egui::Margin::symmetric(INSET, 9)).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.label(RichText::new(count).size(LABEL_SIZE).color(t.muted));
