@@ -220,14 +220,6 @@ fn header_pages_width(ui: &Ui, choices: &[(Option<Page>, widgets::Cell<'static>)
         .sum()
 }
 
-#[cfg_attr(feature = "live-ui-hotpatch", inline(never))]
-fn live_view_surface(ui: &Ui, rect: Rect, hovered: bool) {
-    let t = Tokens::get(ui.ctx());
-    ui.painter().rect(rect, CornerRadius::ZERO, if hovered { t.hover } else { t.control }, t.hairline(), egui::StrokeKind::Inside);
-    #[cfg(feature = "live-ui-hotpatch")]
-    ui.ctx().data_mut(|data| data.insert_temp(egui::Id::unique("rust-ui-live-code-marker"), 1_u64));
-}
-
 impl LauncherUi {
     /// The header bar; with a custom or macOS title bar it is also the window's title bar.
     /// Returns whether global search fit inline in the header (false means the caller renders
@@ -480,13 +472,6 @@ impl LauncherUi {
 
     pub(crate) fn view_menu(&mut self, ui: &mut Ui) {
         use crate::settings::IconSize;
-        let size = vec2(36.0, 36.0);
-        let t = Tokens::get(ui.ctx());
-        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-        #[cfg(feature = "live-ui-hotpatch")]
-        subsecond::HotFn::current(live_view_surface as fn(&Ui, Rect, bool)).call((&*ui, rect, response.hovered()));
-        #[cfg(not(feature = "live-ui-hotpatch"))]
-        live_view_surface(ui, rect, response.hovered());
         let name = if self.settings.view == ViewMode::Table {
             "list"
         } else {
@@ -496,9 +481,6 @@ impl LauncherUi {
                 IconSize::Large => "square",
             }
         };
-        if let Some(icon) = crate::icons::glyph(name) {
-            egui::Image::new(icon).tint(t.ink).paint_at(ui, Rect::from_center_size(rect.center(), vec2(17.0, 17.0)));
-        }
         // One click moves to the next view (#1803, decision 4); the tooltip names this one and the next.
         let label = |view: ViewMode, size: IconSize| match (view, size) {
             (ViewMode::Table, _) => tl!("Table"),
@@ -508,13 +490,10 @@ impl LauncherUi {
         };
         let current = label(self.settings.view, self.settings.icon_size);
         let (next_view, next_size) = crate::settings::next_view(self.settings.view, self.settings.icon_size);
-        let next = label(next_view, next_size);
-        response.widget_info(|| {
-            let mut info = egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("View"));
-            info.current_text_value = Some(current.to_string());
-            info
-        });
-        let response = response.on_hover_text(format!("{current} → {next}"));
+        let response = crate::bar::view_button(ui, name, current, label(next_view, next_size));
+        // The live-UI session reads this to tell that the page code ran.
+        #[cfg(feature = "live-ui-hotpatch")]
+        ui.ctx().data_mut(|data| data.insert_temp(egui::Id::unique("rust-ui-live-code-marker"), 1_u64));
         if response.clicked() {
             self.settings.view = next_view;
             self.settings.icon_size = next_size;
@@ -967,16 +946,7 @@ impl LauncherUi {
         let choices = GRID_SORTS.iter();
         ui.scope(|ui| {
             if wide {
-                let t = Tokens::get(ui.ctx());
-                let inactive = &mut ui.visuals_mut().widgets.inactive;
-                inactive.weak_bg_fill = t.sunken;
-                inactive.bg_fill = t.sunken;
-                // The same hairline as the tabs and the lock joined to it; egui's own widget
-                // border is the strong line, which read as bold beside them (Jeremy, 05/12).
-                let widgets = &mut ui.visuals_mut().widgets;
-                (widgets.inactive.bg_stroke, widgets.hovered.bg_stroke, widgets.open.bg_stroke) = (t.hairline(), t.hairline(), t.hairline());
-                // As tall as the tabs beside it.
-                ui.spacing_mut().interact_size.y = 36.0;
+                crate::bar::dropdown_style(ui);
             }
             // Room for the chevron and the button's padding beside the longest order.
             let longest = choices
