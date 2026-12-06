@@ -10,7 +10,7 @@ use craft_font_manager::store::Installer;
 use egui::{FontFamily, RichText, Ui};
 use serde::Deserialize;
 
-use crate::settings::{FontSettings, ViewMode};
+use crate::settings::FontSettings;
 
 #[cfg_attr(feature = "live-ui-hotpatch", inline(never))]
 fn live_font_surface(ui: &Ui, rect: egui::Rect) {
@@ -362,16 +362,12 @@ impl FontGrid {
             && (needle.is_empty() || item.family.to_lowercase().contains(needle))
     }
 
+    /// The shared View button: one click moves between the grid and the list.
     pub(crate) fn view_switch(&mut self, ui: &mut Ui) {
-        let mut view = if self.list { ViewMode::Table } else { ViewMode::Grid };
-        // Joined text cells, like the Details tabs.
-        let options = [
-            (ViewMode::Grid, crate::widgets::Cell { label: tl!("Grid"), tip: tl!("Grid"), count: None }),
-            (ViewMode::Table, crate::widgets::Cell { label: tl!("List"), tip: tl!("List"), count: None }),
-        ];
-        let size = egui::vec2(64.0, crate::theme::CONTROL_H);
-        crate::widgets::cells_filled(ui, &mut view, &options, &[size, size]);
-        self.list = view == ViewMode::Table;
+        let (glyph, current, next) = if self.list { ("list", tl!("List"), tl!("Grid")) } else { ("layout-grid", tl!("Grid"), tl!("List")) };
+        if crate::bar::view_button(ui, glyph, current, next).clicked() {
+            self.list = !self.list;
+        }
     }
 
     pub fn show(&mut self, ui: &mut Ui, catalog: &Arc<Catalog>, store: &Arc<dyn Installer>, settings: &mut FontSettings) {
@@ -410,7 +406,7 @@ impl FontGrid {
         }
         ui.horizontal_wrapped(|ui| {
             let count = self.families.iter().filter(|f| f.installed).count();
-            crate::widgets::cells(
+            crate::bar::tabs(
                 ui,
                 &mut self.section,
                 &[
@@ -423,26 +419,17 @@ impl FontGrid {
                 self.view_switch(ui);
                 let active = usize::from(self.variable_only)
                     + [&self.source, &self.script, &self.language, &self.query].iter().filter(|v| !v.is_empty()).count();
-                let t = Tokens::get(ui.ctx());
                 crate::filter_panel::button(ui, active, |ui| self.filter_panel(ui, settings));
-                egui::ComboBox::from_id_salt("font-category")
-                    .selected_text(if self.category.is_empty() { tl!("All categories") } else { &self.category })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.category, String::new(), tl!("All categories"));
-                        let kinds: BTreeSet<_> = self.families.iter().map(|f| f.category.as_str()).filter(|s| !s.is_empty()).collect();
-                        for category in kinds {
-                            ui.selectable_value(&mut self.category, category.to_owned(), category);
-                        }
-                    })
-                    .response
-                    .accessible_name(tl!("All categories"));
+                let kinds: BTreeSet<_> = self.families.iter().map(|f| f.category.clone()).filter(|s| !s.is_empty()).collect();
+                let all = tl!("All categories");
+                crate::bar::dropdown(ui, "font-category", all, all, &mut self.category, kinds.iter().map(String::as_str));
                 let count = if shown.len() == self.families.len() {
                     crate::i18n::tn(self.families.len() as u64, "{n} font", "{n} fonts")
                 } else {
                     let (matched, total) = (shown.len().to_string(), self.families.len().to_string());
                     crate::i18n::fmt(tl!("{matched} of {total} fonts"), &[("matched", &matched), ("total", &total)])
                 };
-                ui.label(RichText::new(count).small().color(t.muted));
+                crate::bar::count(ui, &count);
             });
         });
         ui.add_space(10.0);

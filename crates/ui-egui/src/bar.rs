@@ -13,6 +13,13 @@ use crate::theme::Tokens;
 /// The height of every toolbar control.
 pub(crate) const H: f32 = 36.0;
 
+/// A page's tabs: joined cells, [`H`] tall and as wide as their labels, the chosen one underlined.
+/// Returns whether the choice changed.
+pub(crate) fn tabs<T: PartialEq + Copy>(ui: &mut Ui, value: &mut T, options: &[(T, crate::widgets::Cell<'_>)]) -> bool {
+    let sizes = vec![vec2(0.0, H); options.len()];
+    crate::widgets::cells_with_focus(ui, value, options, 0.0, false, &sizes)
+}
+
 /// The View button: a square holding `glyph`, the icon of the view shown now. Its accessible
 /// name is "View" with `current` as its value; the hover text names `current` and `next`, the
 /// view a click moves to. The caller changes the view on a click.
@@ -41,6 +48,46 @@ pub(crate) fn dropdown_style(ui: &mut Ui) {
     widgets.inactive.bg_fill = t.sunken;
     (widgets.inactive.bg_stroke, widgets.hovered.bg_stroke, widgets.open.bg_stroke) = (t.hairline(), t.hairline(), t.hairline());
     ui.spacing_mut().interact_size.y = H;
+}
+
+/// A toolbar dropdown over text `choices`. With nothing chosen (`value` empty) it shows
+/// `placeholder`, which is also its accessible name; `any` is the list entry that clears it.
+pub(crate) fn dropdown<'a>(
+    ui: &mut Ui,
+    salt: &str,
+    placeholder: &str,
+    any: &str,
+    value: &mut String,
+    choices: impl IntoIterator<Item = &'a str>,
+) -> egui::Response {
+    ui.scope(|ui| {
+        dropdown_style(ui);
+        let shown = if value.is_empty() { placeholder } else { value.as_str() }.to_owned();
+        egui::ComboBox::from_id_salt(salt)
+            .selected_text(egui::RichText::new(shown).size(13.0))
+            .show_ui(ui, |ui| {
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                ui.selectable_value(value, String::new(), any);
+                for choice in choices {
+                    ui.selectable_value(value, choice.to_owned(), choice);
+                }
+            })
+            .response
+            .accessible_name(placeholder)
+    })
+    .inner
+}
+
+/// How many things the page lists, in the toolbar's small muted type.
+pub(crate) fn count(ui: &mut Ui, text: &str) -> egui::Response {
+    let t = Tokens::get(ui.ctx());
+    ui.label(egui::RichText::new(text).small().color(t.muted))
+}
+
+/// A toolbar button with a text label, in the toolbar's hairline.
+pub(crate) fn text_button(ui: &mut Ui, label: &str) -> egui::Response {
+    let size = vec2(crate::widgets::button_width(ui, label, 0.0), H);
+    crate::widgets::sized_button(ui, label, label, crate::widgets::Kind::Toolbar, size)
 }
 
 /// A square icon control in the same hairline box as the refresh control, lit the same way on

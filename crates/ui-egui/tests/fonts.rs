@@ -179,18 +179,19 @@ fn the_page_toggle_switches_between_apps_and_fonts() {
     assert_eq!(h.state().as_ref().map(LauncherUi::page), Some(Page::Apps));
     assert!(h.query_by_label("View").is_some());
     fonts_page(&mut h);
-    // The redesigned font grid renders below 1200 px, and apps' toolbar controls give way.
-    assert!(h.query_by_label("View").is_none());
+    // The redesigned font grid renders below 1200 px, and apps' toolbar controls give way. The
+    // shared View button stays: on Fonts it moves between the grid and the list.
+    assert!(h.query_by_label("View").is_some());
     assert!(h.query_by_label("Check for updates").is_none());
     assert!(h.query_by_label("All fonts").is_some());
     // List draws the same families as one framed table, without building Craft Font Manager's panel.
     assert!(h.query_by_label("Styles & source").is_none(), "the grid has no column headings");
-    click(&mut h, "List");
+    click(&mut h, "View");
     for heading in ["Font", "Styles & source", "Status"] {
         assert!(h.query_by_label(heading).is_some(), "the list has a {heading} column");
     }
     assert!(h.query_all_by_label("Install").next().is_some(), "rows offer Install");
-    click(&mut h, "Grid");
+    click(&mut h, "View");
     assert!(h.query_by_label("Styles & source").is_none());
 
     h.get_by_role_and_label(Role::Button, "Apps").click();
@@ -213,7 +214,7 @@ fn preview_settings_are_shared_between_grid_and_list() {
         tops.windows(2).map(|pair| pair[1] - pair[0]).find(|gap| *gap > 1.0).unwrap_or_else(|| panic!("fewer than two rows"))
     };
 
-    click(&mut h, "List");
+    click(&mut h, "View");
     let before = row(&h);
     h.get_by_role_and_label(Role::Slider, "Size").focus();
     settle(&mut h);
@@ -224,7 +225,7 @@ fn preview_settings_are_shared_between_grid_and_list() {
     let larger = fonts(&h).size;
     assert!(larger > initial, "the list's slider changes the preview size");
     assert!(row(&h) > before, "rows grow with the specimen so it is never cut");
-    click(&mut h, "Grid");
+    click(&mut h, "View");
     assert_eq!(fonts(&h).size, larger, "the grid keeps the list's size");
     h.get_by_label(&format!("{larger} pt"));
 
@@ -232,7 +233,7 @@ fn preview_settings_are_shared_between_grid_and_list() {
     settle(&mut h);
     h.get_by_role_and_label(Role::TextInput, "Preview").type_text("Custom specimen");
     settle(&mut h);
-    click(&mut h, "List");
+    click(&mut h, "View");
     assert_eq!(fonts(&h).sample, "Custom specimen", "the list keeps the grid's sample");
     assert!(h.query_all_by_label("Custom specimen").next().is_some(), "rows draw the custom sample");
 }
@@ -255,7 +256,7 @@ fn sources_are_added_in_settings() {
     let (mut h, store) = launcher("sources", "en");
     craft_font_manager::store::Installer::allow_downloads(&*store, true).unwrap();
     fonts_page(&mut h);
-    click(&mut h, "List");
+    click(&mut h, "View");
     let before = font_count(&h);
     open_font_settings(&mut h);
     add_source(&mut h);

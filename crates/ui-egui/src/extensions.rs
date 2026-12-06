@@ -126,15 +126,15 @@ impl Extensions {
                 (Tab::Installed, widgets::Cell { label: tl!("Installed"), tip: tl!("Installed"), count: installed }),
                 (Tab::Updates, widgets::Cell { label: tl!("Updates"), tip: tl!("Updates"), count: None }),
             ];
-            widgets::cells(ui, &mut self.tab, &choices);
-            if widgets::button(ui, "craft.ing ↗", widgets::Kind::Secondary, 0.0).clicked() {
+            crate::bar::tabs(ui, &mut self.tab, &choices);
+            if crate::bar::text_button(ui, "craft.ing ↗").clicked() {
                 widgets::open_external_link(ui.ctx(), MARKETPLACE);
             }
             if !cfg!(target_arch = "wasm32") {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if let Some(icon) = crate::icons::glyph(if self.list { "list" } else { "layout-grid" })
-                        && widgets::nav_icon(ui, icon, tl!("View"), 36.0, false).clicked()
-                    {
+                    let (glyph, current, next) =
+                        if self.list { ("list", tl!("List"), tl!("Grid")) } else { ("layout-grid", tl!("Grid"), tl!("List")) };
+                    if crate::bar::view_button(ui, glyph, current, next).clicked() {
                         self.list = !self.list;
                     }
                     let active =
@@ -149,22 +149,14 @@ impl Extensions {
                         .map(|p| p.details.kind.as_str())
                         .filter(|s| !s.is_empty())
                         .collect();
-                    egui::ComboBox::from_id_salt("extension-kind")
-                        .selected_text(if self.kind.is_empty() { tl!("All types") } else { &self.kind })
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.kind, String::new(), tl!("All"));
-                            for kind in kinds {
-                                ui.selectable_value(&mut self.kind, kind.to_owned(), kind);
-                            }
-                        })
-                        .response
-                        .accessible_name(tl!("All types"));
+                    let kinds: Vec<String> = kinds.into_iter().map(str::to_owned).collect();
+                    crate::bar::dropdown(ui, "extension-kind", tl!("All types"), tl!("All"), &mut self.kind, kinds.iter().map(String::as_str));
                     if let Some(Ok(page)) = &self.page
                         && !self.untracked()
                     {
                         let count = if self.tab == Tab::Installed { self.installed.as_ref().map(Vec::len) } else { page.total };
                         if let Some(count) = count {
-                            ui.small(fmt(tl!("{count} extensions"), &[("count", &count.to_string())]));
+                            crate::bar::count(ui, &fmt(tl!("{count} extensions"), &[("count", &count.to_string())]));
                         }
                     }
                 });
