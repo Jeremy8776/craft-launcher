@@ -986,17 +986,46 @@ impl LauncherUi {
                 ui.add_space(12.0);
             }
             if self.settings.view == crate::settings::ViewMode::Table {
-                // One bordered row per app; rows overlap by their hairline so borders stay single.
-                let frame = egui::Frame::new().fill(tokens.surface).stroke(tokens.hairline()).inner_margin(egui::Margin::symmetric(16, 10));
-                ui.spacing_mut().item_spacing.y = -1.0;
+                // The frame, heading row and dividers every table shares (`table.rs`), as on Apps.
+                use crate::table::{HEADER_H, SIDE};
+                const ICON: f32 = 36.0;
+                const GAP: f32 = 14.0;
                 let content_spacing = egui::vec2(ui.spacing().item_spacing.x, 4.0);
-                for entry in &visible {
-                    frame.show(ui, |ui| {
-                        ui.spacing_mut().item_spacing = content_spacing;
-                        ui.set_width(ui.available_width());
-                        ui.push_id(entry.app.id, |ui| self.nightly_card(ui, entry, enabled, now, 36.0, true));
-                    });
-                }
+                crate::table::frame(ui, SIDE, |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let (head, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), HEADER_H), egui::Sense::hover());
+                    let edges = head.x_range().expand(f32::from(SIDE));
+                    crate::table::header_band(ui, egui::Rect::from_x_y_ranges(edges, head.y_range()));
+                    // Where a row puts its build line (`nightly_card_body`): after the icon and the name.
+                    let version = head.left() + ICON + GAP + ((head.width() - ICON - GAP) * 0.38).max(160.0) + GAP;
+                    let headings = [
+                        (head.left()..=version, egui::Align::Min, tl!("App")),
+                        (version..=head.right(), egui::Align::Min, tl!("Version")),
+                        (version..=head.right(), egui::Align::Max, tl!("Actions")),
+                    ];
+                    for (x, side, label) in headings {
+                        let layout = if side == egui::Align::Max {
+                            egui::Layout::right_to_left(egui::Align::Center)
+                        } else {
+                            egui::Layout::left_to_right(egui::Align::Center)
+                        };
+                        let place = egui::Rect::from_x_y_ranges(x, head.y_range());
+                        ui.scope_builder(egui::UiBuilder::new().id_salt(("nightly-heading", label)).max_rect(place).layout(layout), |ui| {
+                            crate::table::heading(ui, label);
+                        });
+                    }
+                    for (index, entry) in visible.iter().enumerate() {
+                        let row = egui::Frame::new().inner_margin(egui::Margin::symmetric(0, 10)).show(ui, |ui| {
+                            ui.spacing_mut().item_spacing = content_spacing;
+                            ui.set_width(ui.available_width());
+                            ui.push_id(entry.app.id, |ui| self.nightly_card(ui, entry, enabled, now, ICON, true));
+                        });
+                        if index + 1 < visible.len() {
+                            crate::table::rule(ui, edges, row.response.rect.bottom());
+                        }
+                    }
+                });
+                ui.add_space(24.0);
                 return;
             }
             // The same grid as the Apps page (`views::grid_block`): row heights, gaps and card
