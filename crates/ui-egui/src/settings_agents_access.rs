@@ -117,8 +117,7 @@ impl LauncherUi {
         };
         let t = Tokens::get(ctx);
         let apps = self.mcp_agents.access.apps.clone();
-        let frame =
-            egui::Frame::new().fill(t.bg).stroke(egui::Stroke::new(1.0, t.line_strong)).shadow(theme::shadow(&t)).inner_margin(theme::PAD as i8);
+        let frame = crate::sheet::frame(&t).inner_margin(theme::PAD as i8);
         let (mut done, mut cancel) = (false, false);
         let response = crate::sheet::modal(egui::Id::unique("agent-access")).frame(frame).show(ctx, |ui| {
             ui.set_width(520.0f32.min(ctx.content_rect().width() - 80.0));

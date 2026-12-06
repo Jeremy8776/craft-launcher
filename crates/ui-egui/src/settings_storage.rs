@@ -120,7 +120,7 @@ fn location_row(ui: &mut Ui, name: &str, path: &str, help: &str, buttons: impl F
         ui.spacing_mut().item_spacing.y = 5.0;
         ui.add_space(8.0);
         ui.strong(name);
-        let plate = egui::Frame::new().fill(t.sunken).stroke(egui::Stroke::new(1.0, t.line)).inner_margin(egui::Margin::symmetric(8, 3));
+        let plate = crate::boxes::plate(&t).inner_margin(egui::Margin::symmetric(8, 3));
         let shown = plate.show(ui, |ui| ui.add(egui::Label::new(RichText::new(path).monospace().size(12.0).color(t.ink)).truncate())).inner;
         if !help.is_empty() {
             shown.on_hover_text(help);

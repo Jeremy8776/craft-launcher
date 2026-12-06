@@ -34,7 +34,7 @@ fn logo(client: McpClient) -> egui::ImageSource<'static> {
 /// Text on a plate of its own in the monospace face: a configuration to read, not to edit.
 fn snippet_plate(ui: &mut Ui, text: &str) {
     let t = Tokens::get(ui.ctx());
-    egui::Frame::new().fill(t.sunken).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
+    crate::boxes::plate(&t).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.add(egui::Label::new(RichText::new(text).monospace().size(11.0).color(t.ink)).wrap());
     });

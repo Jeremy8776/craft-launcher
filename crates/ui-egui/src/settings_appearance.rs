@@ -287,7 +287,7 @@ impl LauncherUi {
             let version = self.entry(app.id).and_then(|entry| entry.installed_label());
             let mut open = false;
             egui::Frame::new().fill(t.bg).stroke(t.hairline()).inner_margin(12).show(ui, |ui| {
-                egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(14).show(ui, |ui| {
+                crate::boxes::surface(&t).inner_margin(14).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         if let Some(image) = crate::icons::app_image(ui.ctx(), app.id, true) {

@@ -73,7 +73,7 @@ pub(crate) fn card_scroll(ui: &mut Ui, id: &str, max_height: f32, rows: impl FnO
 /// The box a group of [`setting_row`]s and [`switch_row`]s sits in.
 pub(crate) fn rows_card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());
-    egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(ROWS_CARD_SIDE, 4)).show(ui, |ui| {
+    crate::boxes::surface(&t).inner_margin(egui::Margin::symmetric(ROWS_CARD_SIDE, 4)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 0.0;
         let key = egui::Id::unique("rows-card-top");

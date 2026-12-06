@@ -115,7 +115,7 @@ pub(crate) fn note(ui: &mut Ui, text: &str) {
 
 pub(crate) fn context_card(ui: &mut Ui, title: &str, height: f32, body: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());
-    egui::Frame::new().fill(t.context_surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(20, 18)).show(ui, |ui| {
+    crate::boxes::context(&t).inner_margin(egui::Margin::symmetric(20, 18)).show(ui, |ui| {
         ui.set_min_height((height - 38.0).max(0.0));
         ui.set_width(ui.available_width());
         ui.label(widgets::heading(title, 15.0, t.ink));
