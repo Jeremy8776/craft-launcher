@@ -1,5 +1,5 @@
-//! The boxes and rules every page draws the same way: the flat surface box ([`surface`]) and
-//! the 1 px divider ([`rule`], [`rule_at`]). A page chooses only
+//! The boxes and rules every page draws the same way: the flat surface box ([`surface`]), the
+//! sunken note box ([`sunken`]) and the 1 px divider ([`rule`], [`rule_at`]). A page chooses only
 //! the room inside a box and what goes in it. Cards add their hover edge on top of [`surface`]
 //! (`card_parts.rs`), tables their own outline (`table.rs`), and dialogs use `sheet::frame`.
 //!
@@ -13,6 +13,11 @@ use crate::theme::Tokens;
 /// A flat box on the page: the surface fill inside a hairline. The caller sets the inner margin.
 pub(crate) fn surface(t: &Tokens) -> Frame {
     Frame::new().fill(t.surface).stroke(t.hairline())
+}
+
+/// A note set into the page: the sunken fill, no outline, 12 px of room inside.
+pub(crate) fn sunken(t: &Tokens) -> Frame {
+    Frame::new().fill(t.sunken).inner_margin(12)
 }
 
 /// A divider across the room that is left, between groups of content.

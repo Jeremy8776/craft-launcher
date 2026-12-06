@@ -251,7 +251,7 @@ impl Extensions {
             }
             if installed_only || self.list {
                 for item in visible {
-                    egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(16).show(ui, |ui| {
+                    crate::boxes::surface(&t).inner_margin(16).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
@@ -303,7 +303,7 @@ impl Extensions {
                     });
                     ui.vertical(|ui| {
                         ui.set_width(width * (460.0 / 1340.0));
-                        egui::Frame::new().fill(t.surface).stroke(t.hairline()).show(ui, |ui| {
+                        crate::boxes::surface(&t).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.set_min_height(250.0);
                             ui.spacing_mut().item_spacing = egui::Vec2::ZERO;

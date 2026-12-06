@@ -175,7 +175,7 @@ impl Extensions {
         });
     }
     pub(super) fn spotlight(ui: &mut Ui, item: &Listing, t: &Tokens, detail: &mut Option<(String, String)>) {
-        let frame = egui::Frame::new().fill(t.surface).stroke(t.hairline()).inner_margin(egui::Margin::symmetric(28, 22)).show(ui, |ui| {
+        let frame = crate::boxes::surface(t).inner_margin(egui::Margin::symmetric(28, 22)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.set_min_height(206.0);
             let lead = if item.details.featured { tl!("Featured") } else { tl!("Top rated") };
@@ -259,8 +259,7 @@ impl Extensions {
                 });
             });
             ui.add_space(10.0);
-            let (line, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
-            ui.painter().rect_filled(line, 0.0, t.table_divider);
+            crate::boxes::rule(ui);
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 ui.set_min_height(if item.compatibility.is_empty() && item.details.downloads_label.is_none() { 34.0 } else { 52.0 });

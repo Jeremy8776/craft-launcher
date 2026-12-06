@@ -16,7 +16,7 @@ use crate::theme::Tokens;
 pub(super) fn font_preview_bar(ui: &mut Ui, settings: &mut FontSettings) {
     let tokens = Tokens::get(ui.ctx());
     let preset_sample = super::preset_sample(&settings.preset);
-    egui::Frame::new().fill(tokens.surface).stroke(tokens.hairline()).inner_margin(egui::Margin::symmetric(13, 0)).show(ui, |ui| {
+    crate::boxes::surface(&tokens).inner_margin(egui::Margin::symmetric(13, 0)).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.set_min_height(34.0);
             let preview_label = ui.label(RichText::new(tl!("Preview")).size(11.0).color(tokens.muted));
@@ -31,8 +31,7 @@ pub(super) fn font_preview_bar(ui: &mut Ui, settings: &mut FontSettings) {
                     .hint_text(preset_sample),
             )
             .labelled_by(preview_label.id);
-            let (divider, _) = ui.allocate_exact_size(egui::vec2(1.0, 34.0), egui::Sense::hover());
-            ui.painter().rect_filled(divider, 0.0, tokens.line);
+            crate::widgets::rule(ui, 34.0);
             ui.add_space(4.0);
             preview_size_slider(ui, &mut settings.size, tokens);
         });

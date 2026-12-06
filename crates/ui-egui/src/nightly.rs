@@ -942,7 +942,7 @@ impl LauncherUi {
         let notices_top = ui.cursor().top();
         {
             if self.settings.nightly_enabled && !self.nightly.available() {
-                egui::Frame::new().fill(tokens.sunken).inner_margin(12).show(ui, |ui| {
+                crate::boxes::sunken(&tokens).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.add(egui::Label::new(RichText::new(tl!("Developer builds aren't available on this platform yet.")).strong()).wrap());
                     ui.add(
@@ -953,7 +953,7 @@ impl LauncherUi {
                     }
                 });
             } else if !self.settings.nightly_enabled {
-                egui::Frame::new().fill(tokens.sunken).inner_margin(12).show(ui, |ui| {
+                crate::boxes::sunken(&tokens).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label(RichText::new(tl!("Developer builds are off.")).strong());
                     ui.add(

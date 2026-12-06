@@ -94,7 +94,7 @@ impl FontGrid {
                     let star = Rect::from_min_size(rect.right_top() + vec2(-45.0, 11.0), egui::Vec2::splat(32.0));
                     Self::favourite(&mut card, star, &item, settings, &t);
                     let inner = rect.shrink(20.0);
-                    card.painter().rect_filled(Rect::from_min_size(pos2(inner.left(), rule), vec2(inner.width(), 1.0)), 0.0, t.table_divider);
+                    crate::boxes::rule_at(&card, inner.x_range(), rule + 1.0);
                     let metadata = Rect::from_min_max(pos2(rect.left() + 18.0, rule + 12.0), rect.right_bottom() - vec2(116.0, 10.0));
                     card.scope_builder(UiBuilder::new().max_rect(metadata), |ui| {
                         ui.spacing_mut().item_spacing.y = 2.0;
