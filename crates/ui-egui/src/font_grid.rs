@@ -518,8 +518,8 @@ impl FontGrid {
                     let (matched, total) = (shown.len().to_string(), self.families.len().to_string());
                     crate::i18n::fmt(tl!("{matched} of {total} fonts"), &[("matched", &matched), ("total", &total)])
                 };
-                // No count while the indexes are read: zero would be wrong.
-                if self.index_job.is_none() {
+                // No count until the installed fonts are marked: the list is not whole before that.
+                if !pending {
                     crate::bar::count(ui, &count);
                 }
             });
